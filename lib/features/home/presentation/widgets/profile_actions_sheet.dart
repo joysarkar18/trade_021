@@ -50,10 +50,11 @@ class _ProfileActionsSheetState extends State<ProfileActionsSheet> {
         border: Border(top: BorderSide(color: colors.border, width: 1)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Center(
             child: Container(
               width: 40,
@@ -127,7 +128,10 @@ class _ProfileActionsSheetState extends State<ProfileActionsSheet> {
                   children: [
                     Text(
                       'Market Feed Rate',
-                      style: textStyles.labelLarge?.copyWith(fontSize: 13),
+                      style: textStyles.labelLarge?.copyWith(
+                        fontSize: 13,
+                        color: colors.textPrimary,
+                      ),
                     ),
                     const Spacer(),
                     ValueListenableBuilder<MarketFeedStatus>(
@@ -204,6 +208,7 @@ class _ProfileActionsSheetState extends State<ProfileActionsSheet> {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -224,10 +229,11 @@ class ConfirmResetDataSheet extends StatelessWidget {
         border: Border(top: BorderSide(color: colors.border, width: 1)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Center(
             child: Container(
               width: 40,
@@ -282,6 +288,7 @@ class ConfirmResetDataSheet extends StatelessWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }

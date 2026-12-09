@@ -43,7 +43,10 @@ import '../network/api_client.dart';
 
 final sl = GetIt.instance;
 
-Future<void> init({String? hiveDirectoryPath}) async {
+Future<void> init({
+  String? hiveDirectoryPath,
+  bool startMarketService = true,
+}) async {
   if (sl.isRegistered<MarketDataService>()) return;
 
   // Core local persistence: SharedPreferences for auth session, Hive (NoSQL) for app state
@@ -78,9 +81,12 @@ Future<void> init({String? hiveDirectoryPath}) async {
   sl.registerLazySingleton<ThemeCubit>(
     () => ThemeCubit(hiveDatabase: sl()),
   );
-  await marketService.start(
-    config: SimulationConfig(perStockTicksPerSecond: hiveDatabase.marketTickRate),
-  );
+  if (startMarketService) {
+    await marketService.start(
+      config:
+          SimulationConfig(perStockTicksPerSecond: hiveDatabase.marketTickRate),
+    );
+  }
 
   // Register services
   sl.registerLazySingleton<Dio>(

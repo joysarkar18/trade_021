@@ -129,19 +129,17 @@ class HiveDatabase {
 
   /// Resets saved UI & feed preferences while preserving theme mode.
   Future<void> resetAppState() async {
-    await Future.wait([
-      appStateBox.delete(lastRouteKey),
-      appStateBox.delete(homeFilterKey),
-      appStateBox.delete(marketTickRateKey),
+    await appStateBox.deleteAll(const [
+      lastRouteKey,
+      homeFilterKey,
+      marketTickRateKey,
     ]);
   }
 
   /// Clears all Hive boxes (used by full data reset or test teardown).
   Future<void> clearAll() async {
-    await Future.wait([
-      watchlistsBox.clear(),
-      tradingBox.clear(),
-      appStateBox.clear(),
-    ]);
+    await watchlistsBox.clear();
+    await tradingBox.clear();
+    await appStateBox.clear();
   }
 }
