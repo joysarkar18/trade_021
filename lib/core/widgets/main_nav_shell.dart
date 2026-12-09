@@ -21,24 +21,37 @@ class MainNavShell extends StatelessWidget {
     Routes.orders,
   ];
 
+  void _selectBranch(int index) {
+    if (index >= 0 &&
+        index < _branchRoutes.length &&
+        sl.isRegistered<HiveDatabase>()) {
+      sl<HiveDatabase>().setLastRoute(_branchRoutes[index]);
+    }
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      body: navigationShell,
-      bottomNavigationBar: FloatingNavBar(
-        currentIndex: navigationShell.currentIndex,
-        onTap: (index) {
-          if (index >= 0 &&
-              index < _branchRoutes.length &&
-              sl.isRegistered<HiveDatabase>()) {
-            sl<HiveDatabase>().setLastRoute(_branchRoutes[index]);
-          }
-          navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          );
-        },
+    final isOnHome = navigationShell.currentIndex == 0;
+
+    return PopScope(
+      canPop: isOnHome,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (navigationShell.currentIndex != 0) {
+          _selectBranch(0);
+        }
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: navigationShell,
+        bottomNavigationBar: FloatingNavBar(
+          currentIndex: navigationShell.currentIndex,
+          onTap: _selectBranch,
+        ),
       ),
     );
   }

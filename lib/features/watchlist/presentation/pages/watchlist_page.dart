@@ -1,15 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/dependency_injection/injection_container.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
-import 'package:trade_021/core/money/money_formatter.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
-import 'package:trade_021/core/trading/order_ticket_sheet.dart';
-import 'package:trade_021/core/trading/trading_repository.dart';
+import 'package:trade_021/features/stock_detail/presentation/pages/stock_detail_page.dart';
 import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
+import 'package:trade_021/routes/app_routes.dart';
 
 import '../bloc/watchlist_bloc.dart';
 import '../bloc/watchlist_event.dart';
@@ -142,30 +142,20 @@ class _WatchlistViewState extends State<WatchlistView> {
     }
   }
 
-  Future<void> _openOrderTicket(BuildContext context, String symbol) async {
-    final catalog = sl<InstrumentCatalog>();
-    final marketData = sl<MarketDataRepository>();
-    final tradingRepository = sl<TradingRepository>();
-
-    final order = await OrderTicketSheet.show(
-      context,
-      instrument: catalog.getBySymbol(symbol),
-      marketData: marketData,
-      tradingRepository: tradingRepository,
-      initialSide: OrderSide.buy,
-    );
-
-    if (!context.mounted || order == null) return;
-    final sideLabel = order.side == OrderSide.buy ? 'Bought' : 'Sold';
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '$sideLabel ${order.quantity} ${order.symbol} @ ${MoneyFormatter.formatPaise(order.executionPricePaise)}',
-          ),
-        ),
+  void _openStockDetail(BuildContext context, String symbol) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.pushNamed(
+        Names.stockDetail,
+        pathParameters: {'symbol': symbol},
       );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StockDetailPage(symbol: symbol),
+      ),
+    );
   }
 
   @override
@@ -410,7 +400,7 @@ class _WatchlistViewState extends State<WatchlistView> {
           listIndex: index,
           isEditMode: state.isEditMode,
           canDragReorder: false,
-          onTap: () => _openOrderTicket(context, symbol),
+          onTap: () => _openStockDetail(context, symbol),
           onRemove: () => bloc.add(
             WatchlistStockRemoved(watchlistId: selectedList.id, symbol: symbol),
           ),

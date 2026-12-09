@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/auth/auth_session_service.dart';
 import 'package:trade_021/core/dependency_injection/injection_container.dart';
@@ -257,6 +258,10 @@ class _HomeViewState extends State<HomeView> {
                                       instrument: instrument,
                                       marketData: marketData,
                                       isBookmarked: isBookmarked,
+                                      onTap: () => context.pushNamed(
+                                        Names.stockDetail,
+                                        pathParameters: {'symbol': symbol},
+                                      ),
                                       onBookmarkTap: () =>
                                           WatchlistBookmarkHandler.handleTap(
                                         context,

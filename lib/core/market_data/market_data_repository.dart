@@ -70,6 +70,8 @@ class MarketDataRepository {
     return notifier;
   }
 
+  ValueListenable<StockQuote>? maybeQuoteFor(String symbol) => _quotes[symbol];
+
   StockQuote latest(String symbol) {
     final notifier = _quotes[symbol];
     if (notifier == null) {
@@ -77,6 +79,8 @@ class MarketDataRepository {
     }
     return notifier.value;
   }
+
+  StockQuote? maybeLatest(String symbol) => _quotes[symbol]?.value;
 
   ValueListenable<MarketIndexQuote> indexFor(String id) {
     final notifier = _indices[id];

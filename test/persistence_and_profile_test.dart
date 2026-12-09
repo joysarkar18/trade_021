@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,6 +125,30 @@ void main() {
 
       expect(find.byType(OrdersPage), findsOneWidget);
       expect(find.byType(LoginPage), findsNothing);
+
+      // First back press from non-Home tab navigates to Home instead of exiting.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HomePage), findsOneWidget);
+
+      // Second back press on Home allows root pop (SystemNavigator.pop).
+      var systemPopCalled = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'SystemNavigator.pop') {
+          systemPopCalled = true;
+        }
+        return null;
+      });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(systemPopCalled, isTrue);
     },
     timeout: const Timeout(Duration(seconds: 20)),
   );

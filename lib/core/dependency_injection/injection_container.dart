@@ -107,10 +107,21 @@ Future<void> init({
   
   // Register blocs
   // Orders
-  sl.registerFactory(() => OrdersBloc(getOrders: sl()));
+  sl.registerFactory(
+    () => OrdersBloc(
+      tradingRepository: sl(),
+      catalog: sl(),
+    ),
+  );
 
   // Portfolio
-  sl.registerFactory(() => PortfolioBloc(getPortfolio: sl()));
+  sl.registerFactory(
+    () => PortfolioBloc(
+      tradingRepository: sl(),
+      marketData: sl(),
+      catalog: sl(),
+    ),
+  );
 
   // Market
   sl.registerFactory(() => MarketBloc(getMarket: sl()));

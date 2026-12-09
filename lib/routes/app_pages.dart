@@ -8,6 +8,7 @@ import 'package:trade_021/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:trade_021/features/home/presentation/pages/home_page.dart';
 import 'package:trade_021/features/orders/presentation/pages/orders_page.dart';
 import 'package:trade_021/features/portfolio/presentation/pages/portfolio_page.dart';
+import 'package:trade_021/features/stock_detail/presentation/pages/stock_detail_page.dart';
 import 'package:trade_021/features/watchlist/presentation/pages/watchlist_page.dart';
 import 'app_routes.dart';
 
@@ -45,6 +46,13 @@ GoRouter createAppRouter({
       name: Names.signUp,
       path: Routes.signUp,
       builder: (context, state) => const SignUpPage(),
+    ),
+    GoRoute(
+      name: Names.stockDetail,
+      path: Routes.stockDetail,
+      builder: (context, state) => StockDetailPage(
+        symbol: state.pathParameters['symbol'] ?? '',
+      ),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>

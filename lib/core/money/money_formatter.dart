@@ -49,4 +49,10 @@ class MoneyFormatter {
     final sign = percent >= 0 ? '+' : '-';
     return '$sign${percent.abs().toStringAsFixed(2)}%';
   }
+
+  /// Formats signed integer basis points (e.g. `392` -> `+3.92%`, `-150` -> `-1.50%`).
+  static String formatBasisPoints(int basisPoints) {
+    final sign = basisPoints >= 0 ? '+' : '-';
+    return '$sign${(basisPoints.abs() / 100.0).toStringAsFixed(2)}%';
+  }
 }
