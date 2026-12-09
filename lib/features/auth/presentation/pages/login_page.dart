@@ -35,6 +35,7 @@ class _LoginView extends StatefulWidget {
 
 class _LoginViewState extends State<_LoginView> {
   final _formKey = GlobalKey<FormState>();
+  final _loginButtonKey = GlobalKey();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
@@ -87,6 +88,7 @@ class _LoginViewState extends State<_LoginView> {
         context.goNamed(Names.home);
       },
       child: AuthScaffold(
+        actionButtonKey: _loginButtonKey,
         child: Form(
           key: _formKey,
           child: Column(
@@ -108,14 +110,13 @@ class _LoginViewState extends State<_LoginView> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 44),
+              const SizedBox(height: 40),
               AuthTextField(
                 controller: _emailController,
                 hintText: 'Email',
                 prefixIcon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
                 validator: AuthValidators.email,
               ),
               const SizedBox(height: 16),
@@ -129,7 +130,6 @@ class _LoginViewState extends State<_LoginView> {
                     prefixIcon: Icons.lock_outline_rounded,
                     obscureText: state.obscurePassword,
                     textInputAction: TextInputAction.done,
-                    scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 140),
                     validator: AuthValidators.password,
                     onFieldSubmitted: (_) => _onLoginPressed(),
                     suffixIcon: IconButton(
@@ -148,7 +148,7 @@ class _LoginViewState extends State<_LoginView> {
                   );
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
@@ -161,12 +161,13 @@ class _LoginViewState extends State<_LoginView> {
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               GoldGradientButton(
+                key: _loginButtonKey,
                 label: 'Log In',
                 onPressed: _onLoginPressed,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -186,7 +187,7 @@ class _LoginViewState extends State<_LoginView> {
                 ],
               ),
               const Spacer(flex: 3),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
             ],
           ),
         ),

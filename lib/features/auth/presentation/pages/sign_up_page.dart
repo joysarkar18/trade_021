@@ -35,6 +35,7 @@ class _SignUpView extends StatefulWidget {
 
 class _SignUpViewState extends State<_SignUpView> {
   final _formKey = GlobalKey<FormState>();
+  final _signUpButtonKey = GlobalKey();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -77,20 +78,21 @@ class _SignUpViewState extends State<_SignUpView> {
         context.goNamed(Names.home);
       },
       child: AuthScaffold(
+        actionButtonKey: _signUpButtonKey,
         child: Form(
           key: _formKey,
           child: Column(
             children: [
               const SizedBox(height: 16),
               const Spacer(flex: 2),
-              const BrandLogo(size: 70),
-              const SizedBox(height: 16),
+              const BrandLogo(size: 68),
+              const SizedBox(height: 14),
               Text(
                 'Create Account',
                 style: textStyles.displayLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 'Trade Smarter. Grow Bigger.',
                 style: textStyles.bodyLarge?.copyWith(
@@ -98,26 +100,24 @@ class _SignUpViewState extends State<_SignUpView> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: 28),
               AuthTextField(
                 controller: _nameController,
                 hintText: 'Full Name',
                 prefixIcon: Icons.person_outline_rounded,
                 textInputAction: TextInputAction.next,
-                scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
                 validator: AuthValidators.fullName,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               AuthTextField(
                 controller: _emailController,
                 hintText: 'Email',
                 prefixIcon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
-                scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
                 validator: AuthValidators.email,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               BlocBuilder<SignUpCubit, SignUpState>(
                 buildWhen: (previous, current) =>
                     previous.obscurePassword != current.obscurePassword,
@@ -128,7 +128,6 @@ class _SignUpViewState extends State<_SignUpView> {
                     prefixIcon: Icons.lock_outline_rounded,
                     obscureText: state.obscurePassword,
                     textInputAction: TextInputAction.next,
-                    scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
                     validator: AuthValidators.password,
                     suffixIcon: IconButton(
                       onPressed: () => context
@@ -147,7 +146,7 @@ class _SignUpViewState extends State<_SignUpView> {
                   );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               BlocBuilder<SignUpCubit, SignUpState>(
                 buildWhen: (previous, current) =>
                     previous.obscureConfirmPassword !=
@@ -159,7 +158,6 @@ class _SignUpViewState extends State<_SignUpView> {
                     prefixIcon: Icons.lock_outline_rounded,
                     obscureText: state.obscureConfirmPassword,
                     textInputAction: TextInputAction.done,
-                    scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 140),
                     validator: (value) => AuthValidators.confirmPassword(
                       value,
                       _passwordController.text,
@@ -182,12 +180,13 @@ class _SignUpViewState extends State<_SignUpView> {
                   );
                 },
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 22),
               GoldGradientButton(
+                key: _signUpButtonKey,
                 label: 'Sign Up',
                 onPressed: _onSignUpPressed,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -207,7 +206,7 @@ class _SignUpViewState extends State<_SignUpView> {
                 ],
               ),
               const Spacer(flex: 2),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
             ],
           ),
         ),

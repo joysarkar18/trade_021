@@ -8,6 +8,7 @@ class InstrumentDefinition {
   final String? homeSubtitle;
   final String badgeText;
   final Color badgeColor;
+  final String? logoAssetPath;
   final String sector;
   final int initialPricePaise;
   final int previousClosePaise;
@@ -20,6 +21,7 @@ class InstrumentDefinition {
     this.homeSubtitle,
     required this.badgeText,
     required this.badgeColor,
+    this.logoAssetPath,
     required this.sector,
     required this.initialPricePaise,
     required this.previousClosePaise,

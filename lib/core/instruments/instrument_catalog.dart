@@ -142,6 +142,7 @@ class InstrumentCatalog {
         homeSubtitle: raw.homeSubtitle,
         badgeText: raw.badgeText,
         badgeColor: raw.badgeColor,
+        logoAssetPath: raw.logoAssetPath,
         sector: raw.sector,
         initialPricePaise: raw.initialPricePaise,
         previousClosePaise: raw.previousClosePaise,

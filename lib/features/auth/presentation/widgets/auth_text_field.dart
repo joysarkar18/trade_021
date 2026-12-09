@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
+import 'auth_scaffold.dart';
 
 /// Shared text field for auth forms, styled via the centralized theme.
 class AuthTextField extends StatelessWidget {
@@ -12,6 +13,7 @@ class AuthTextField extends StatelessWidget {
   final TextInputAction textInputAction;
   final EdgeInsets scrollPadding;
   final String? Function(String?)? validator;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onFieldSubmitted;
 
   const AuthTextField({
@@ -23,8 +25,9 @@ class AuthTextField extends StatelessWidget {
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
     this.textInputAction = TextInputAction.next,
-    this.scrollPadding = const EdgeInsets.all(20),
+    this.scrollPadding = const EdgeInsets.all(16),
     this.validator,
+    this.onChanged,
     this.onFieldSubmitted,
   });
 
@@ -37,6 +40,10 @@ class AuthTextField extends StatelessWidget {
       textInputAction: textInputAction,
       scrollPadding: scrollPadding,
       validator: validator,
+      onChanged: (value) {
+        AuthScaffold.ensureActionVisible(context);
+        onChanged?.call(value);
+      },
       onFieldSubmitted: onFieldSubmitted,
       style: context.textStyles.bodyLarge,
       decoration: InputDecoration(

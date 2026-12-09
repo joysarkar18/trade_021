@@ -16,7 +16,7 @@ final class HomeState extends Equatable {
 
   const HomeState({
     this.searchQuery = '',
-    this.filter = HomeStockFilter.gainers,
+    this.filter = HomeStockFilter.all,
     this.visibleSymbols = const [],
   });
 

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
@@ -138,10 +139,74 @@ class _LiveQuoteMetrics extends StatelessWidget {
   }
 }
 
+class _StockLogoResolver {
+  _StockLogoResolver._();
+
+  static Future<Set<String>>? _assetSetFuture;
+
+  static Future<Set<String>> _loadAssets() {
+    return _assetSetFuture ??= AssetManifest.loadFromAssetBundle(rootBundle)
+        .then((manifest) => manifest.listAssets().toSet())
+        .catchError((_) => <String>{});
+  }
+
+  static Future<String?> resolve(InstrumentDefinition instrument) async {
+    final assets = await _loadAssets();
+    if (assets.isEmpty) return null;
+
+    final explicit = instrument.logoAssetPath;
+    if (explicit != null && assets.contains(explicit)) {
+      return explicit;
+    }
+
+    final slug = instrument.symbol.toLowerCase();
+    const dirs = ['assets/images/stocks', 'assets/icons'];
+    const exts = ['png', 'jpg', 'jpeg', 'webp'];
+    for (final dir in dirs) {
+      for (final ext in exts) {
+        final candidate = '$dir/$slug.$ext';
+        if (assets.contains(candidate)) {
+          return candidate;
+        }
+      }
+    }
+    return null;
+  }
+}
+
 class _InstrumentBadge extends StatelessWidget {
   final InstrumentDefinition instrument;
 
   const _InstrumentBadge({required this.instrument});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: _StockLogoResolver.resolve(instrument),
+      builder: (context, snapshot) {
+        final assetPath = snapshot.data;
+        if (assetPath != null) {
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.asset(
+              assetPath,
+              width: 38,
+              height: 38,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _FallbackBadge(instrument: instrument),
+            ),
+          );
+        }
+        return _FallbackBadge(instrument: instrument);
+      },
+    );
+  }
+}
+
+class _FallbackBadge extends StatelessWidget {
+  final InstrumentDefinition instrument;
+
+  const _FallbackBadge({required this.instrument});
 
   @override
   Widget build(BuildContext context) {

@@ -75,6 +75,7 @@ flutter:
     - assets/icons/
     - assets/animations/
     - assets/images/
+    - assets/images/stocks/
     - assets/audios/
   generate: true
   uses-material-design: true
@@ -83,6 +84,7 @@ flutter_assets:
     - assets/icons/
     - assets/animations/
     - assets/images/
+    - assets/images/stocks/
     - assets/audios/
   output_path: lib/generated/
   filename: assets.dart

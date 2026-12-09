@@ -22,7 +22,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               catalog: catalog,
               marketData: marketData,
               query: '',
-              filter: HomeStockFilter.gainers,
+              filter: HomeStockFilter.all,
             ),
           ),
         ) {
