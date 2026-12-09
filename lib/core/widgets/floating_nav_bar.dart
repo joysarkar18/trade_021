@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
@@ -27,7 +29,7 @@ class FloatingNavBar extends StatelessWidget {
     required this.onTap,
   });
 
-  static const double _pillHeight = 76;
+  static const double _pillHeight = 70;
   static const double _innerHorizontalPadding = 10;
 
   static const List<_FloatingNavItemData> _items = [
@@ -44,78 +46,146 @@ class FloatingNavBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final count = _items.length;
     final safeIndex = currentIndex.clamp(0, count - 1);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Container(
-          height: _pillHeight,
-          padding: const EdgeInsets.symmetric(
-            horizontal: _innerHorizontalPadding,
-          ),
-          decoration: BoxDecoration(
-            color: colors.navBarBackground,
-            borderRadius: BorderRadius.circular(_pillHeight / 2),
-            border: Border.all(color: colors.navBarBorder, width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? AppColors.black.withValues(alpha: 0.55)
-                    : AppColors.black.withValues(alpha: 0.08),
-                blurRadius: 22,
-                offset: const Offset(0, 8),
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        // Subtle lower-edge blur tucked below the pill midline with soft
+        // rounded top corners so top-left/right edges blend naturally.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: (_pillHeight * 0.54) + bottomInset + 12,
+          child: IgnorePointer(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(44),
               ),
-            ],
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
+                child: const SizedBox.expand(),
+              ),
+            ),
           ),
-          child: Row(
-            children: List.generate(count, (index) {
-              final item = _items[index];
-              final isSelected = index == safeIndex;
-              final itemColor = isSelected
-                  ? colors.navBarActiveItem
-                  : colors.navBarInactiveItem;
+        ),
+        // Smooth vertical gradient scrim fading scrolling content into the bottom edge.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: _pillHeight + bottomInset + 20,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    colors.background.withValues(alpha: 0.0),
+                    colors.background.withValues(
+                      alpha: isDark ? 0.45 : 0.52,
+                    ),
+                    colors.background.withValues(
+                      alpha: isDark ? 0.90 : 0.92,
+                    ),
+                  ],
+                  stops: const [0.0, 0.52, 1.0],
+                ),
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Container(
+              height: _pillHeight,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(_pillHeight / 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: isDark
+                        ? AppColors.black.withValues(alpha: 0.42)
+                        : AppColors.black.withValues(alpha: 0.07),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(_pillHeight / 2),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _innerHorizontalPadding,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.navBarBackground.withValues(
+                        alpha: isDark ? 0.78 : 0.84,
+                      ),
+                      borderRadius: BorderRadius.circular(_pillHeight / 2),
+                      border: Border.all(
+                        color: colors.navBarBorder,
+                        width: 1.1,
+                      ),
+                    ),
+                    child: Row(
+                      children: List.generate(count, (index) {
+                        final item = _items[index];
+                        final isSelected = index == safeIndex;
+                        final itemColor = isSelected
+                            ? colors.navBarActiveItem
+                            : colors.navBarInactiveItem;
 
-              return Expanded(
-                child: Material(
-                  color: AppColors.transparent,
-                  child: InkWell(
-                    onTap: () => onTap(index),
-                    borderRadius: BorderRadius.circular(32),
-                    splashColor:
-                        colors.navBarActiveItem.withValues(alpha: 0.10),
-                    highlightColor: AppColors.transparent,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _NavTabIcon(
-                          kind: item.kind,
-                          isSelected: isSelected,
-                          color: itemColor,
-                          gradientTop: colors.buttonGradientStart,
-                          gradientBottom: colors.buttonGradientEnd,
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.navLabel.copyWith(
-                            color: itemColor,
-                            fontWeight: isSelected
-                                ? AppTypography.semiBold
-                                : AppTypography.medium,
+                        return Expanded(
+                          child: Material(
+                            color: AppColors.transparent,
+                            child: InkWell(
+                              onTap: () => onTap(index),
+                              borderRadius: BorderRadius.circular(32),
+                              splashColor: colors.navBarActiveItem
+                                  .withValues(alpha: 0.10),
+                              highlightColor: AppColors.transparent,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _NavTabIcon(
+                                    kind: item.kind,
+                                    isSelected: isSelected,
+                                    color: itemColor,
+                                    gradientTop: colors.buttonGradientStart,
+                                    gradientBottom: colors.buttonGradientEnd,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.navLabel.copyWith(
+                                      color: itemColor,
+                                      fontWeight: isSelected
+                                          ? AppTypography.semiBold
+                                          : AppTypography.medium,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        );
+                      }),
                     ),
                   ),
                 ),
-              );
-            }),
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -138,8 +208,8 @@ class _NavTabIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 24,
-      height: 24,
+      width: 22,
+      height: 22,
       child: CustomPaint(
         painter: _NavTabIconPainter(
           kind: kind,

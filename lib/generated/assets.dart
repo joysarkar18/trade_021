@@ -5,5 +5,9 @@ class Assets {
   /// Assets for imagesAppLogo
   /// assets/images/app_logo.png
   static const String imagesAppLogo = "assets/images/app_logo.png";
+
+  /// Assets for imagesPerson
+  /// assets/images/person.avif
+  static const String imagesPerson = "assets/images/person.avif";
 }
 

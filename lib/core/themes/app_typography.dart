@@ -83,10 +83,32 @@ class AppTypography {
   );
 
   static const TextStyle navLabel = TextStyle(
-    fontSize: 12,
+    fontSize: 10.5,
     fontWeight: medium,
     letterSpacing: 0.1,
     height: 1.2,
+  );
+
+  static const TextStyle numericLarge = TextStyle(
+    fontSize: 17.5,
+    fontWeight: bold,
+    letterSpacing: -0.3,
+    height: 1.2,
+    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+  );
+
+  static const TextStyle numericMedium = TextStyle(
+    fontSize: 13,
+    fontWeight: semiBold,
+    height: 1.25,
+    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+  );
+
+  static const TextStyle numericSmall = TextStyle(
+    fontSize: 11,
+    fontWeight: medium,
+    height: 1.25,
+    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
   );
 
   /// Builds the Material [TextTheme] wired to [AppThemeColors].

@@ -1,3 +1,7 @@
+import 'package:trade_021/core/instruments/instrument_catalog.dart';
+import 'package:trade_021/core/market_data/market_data_repository.dart';
+import 'package:trade_021/core/market_data/market_data_service.dart';
+import 'package:trade_021/core/themes/theme_cubit.dart';
 import 'package:trade_021/features/orders/data/datasources/orders_datasource.dart';
 import 'package:trade_021/features/orders/data/repositories/orders_repository_impl.dart';
 import 'package:trade_021/features/orders/domain/repositories/orders_repository.dart';
@@ -33,6 +37,21 @@ import '../network/api_client.dart';
 final sl = GetIt.instance;
 
 Future<void> init() async {
+  if (sl.isRegistered<MarketDataService>()) return;
+
+  // Core market engine (one authoritative catalog, repository & isolate service)
+  final catalog = InstrumentCatalog();
+  final marketRepository = MarketDataRepository(catalog: catalog);
+  final marketService = MarketDataService(
+    catalog: catalog,
+    repository: marketRepository,
+  );
+  sl.registerSingleton<InstrumentCatalog>(catalog);
+  sl.registerSingleton<MarketDataRepository>(marketRepository);
+  sl.registerSingleton<MarketDataService>(marketService);
+  sl.registerLazySingleton<ThemeCubit>(() => ThemeCubit());
+  await marketService.start();
+
   // Register services
   sl.registerLazySingleton<Dio>(
     () => Dio(
@@ -68,7 +87,13 @@ Future<void> init() async {
   sl.registerFactory(() => SignUpCubit());
 
   // Home
-  sl.registerFactory(() => HomeBloc(getHome: sl()));
+  sl.registerFactory(
+    () => HomeBloc(
+      getHome: sl(),
+      catalog: sl(),
+      marketData: sl(),
+    ),
+  );
 
   
   // Register use cases

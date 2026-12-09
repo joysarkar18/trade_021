@@ -73,6 +73,9 @@ class AppColors {
     navBarBorder: Color(0xFFE4E4E7),
     navBarActiveItem: goldAccessibleLight,
     navBarInactiveItem: Color(0xFF52525B),
+    positive: Color(0xFF16A34A),
+    negative: Color(0xFFDC2626),
+    stockCardBackground: Color(0xFFFFFFFF),
     border: Color(0xFFE4E4E7),
     divider: Color(0xFFE4E4E7),
     icon: Color(0xFF71717A),
@@ -107,6 +110,9 @@ class AppColors {
     navBarBorder: Color(0xFF2B2822),
     navBarActiveItem: Color(0xFFF6C43B),
     navBarInactiveItem: Color(0xFFEDEDEF),
+    positive: Color(0xFF22C55E),
+    negative: Color(0xFFEF4444),
+    stockCardBackground: Color(0xFF151518),
     border: Color(0xFF2A2A30),
     divider: Color(0xFF27272A),
     icon: Color(0xFFA1A1AA),
@@ -140,6 +146,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
   final Color navBarBorder;
   final Color navBarActiveItem;
   final Color navBarInactiveItem;
+  final Color positive;
+  final Color negative;
+  final Color stockCardBackground;
   final Color border;
   final Color divider;
   final Color icon;
@@ -170,6 +179,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     required this.navBarBorder,
     required this.navBarActiveItem,
     required this.navBarInactiveItem,
+    required this.positive,
+    required this.negative,
+    required this.stockCardBackground,
     required this.border,
     required this.divider,
     required this.icon,
@@ -202,6 +214,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     Color? navBarBorder,
     Color? navBarActiveItem,
     Color? navBarInactiveItem,
+    Color? positive,
+    Color? negative,
+    Color? stockCardBackground,
     Color? border,
     Color? divider,
     Color? icon,
@@ -232,6 +247,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       navBarBorder: navBarBorder ?? this.navBarBorder,
       navBarActiveItem: navBarActiveItem ?? this.navBarActiveItem,
       navBarInactiveItem: navBarInactiveItem ?? this.navBarInactiveItem,
+      positive: positive ?? this.positive,
+      negative: negative ?? this.negative,
+      stockCardBackground: stockCardBackground ?? this.stockCardBackground,
       border: border ?? this.border,
       divider: divider ?? this.divider,
       icon: icon ?? this.icon,
@@ -267,6 +285,9 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       navBarBorder: Color.lerp(navBarBorder, other.navBarBorder, t)!,
       navBarActiveItem: Color.lerp(navBarActiveItem, other.navBarActiveItem, t)!,
       navBarInactiveItem: Color.lerp(navBarInactiveItem, other.navBarInactiveItem, t)!,
+      positive: Color.lerp(positive, other.positive, t)!,
+      negative: Color.lerp(negative, other.negative, t)!,
+      stockCardBackground: Color.lerp(stockCardBackground, other.stockCardBackground, t)!,
       border: Color.lerp(border, other.border, t)!,
       divider: Color.lerp(divider, other.divider, t)!,
       icon: Color.lerp(icon, other.icon, t)!,
