@@ -1,7 +1,9 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/market_data/market_data_service.dart';
 import 'package:trade_021/core/themes/theme_cubit.dart';
+import 'package:trade_021/core/trading/trading_repository.dart';
 import 'package:trade_021/features/orders/data/datasources/orders_datasource.dart';
 import 'package:trade_021/features/orders/data/repositories/orders_repository_impl.dart';
 import 'package:trade_021/features/orders/domain/repositories/orders_repository.dart';
@@ -17,10 +19,10 @@ import 'package:trade_021/features/market/data/repositories/market_repository_im
 import 'package:trade_021/features/market/domain/repositories/market_repository.dart';
 import 'package:trade_021/features/market/domain/usecases/get_market.dart';
 import 'package:trade_021/features/market/presentation/bloc/market_bloc.dart';
-import 'package:trade_021/features/watchlist/data/datasources/watchlist_datasource.dart';
+import 'package:trade_021/features/watchlist/data/datasources/watchlist_local_data_source.dart';
 import 'package:trade_021/features/watchlist/data/repositories/watchlist_repository_impl.dart';
 import 'package:trade_021/features/watchlist/domain/repositories/watchlist_repository.dart';
-import 'package:trade_021/features/watchlist/domain/usecases/get_watchlist.dart';
+import 'package:trade_021/features/watchlist/domain/usecases/watchlist_usecases.dart';
 import 'package:trade_021/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 import 'package:trade_021/features/auth/presentation/bloc/login_cubit.dart';
 import 'package:trade_021/features/auth/presentation/bloc/sign_up_cubit.dart';
@@ -40,15 +42,22 @@ Future<void> init() async {
   if (sl.isRegistered<MarketDataService>()) return;
 
   // Core market engine (one authoritative catalog, repository & isolate service)
+  final prefs = await SharedPreferences.getInstance();
   final catalog = InstrumentCatalog();
   final marketRepository = MarketDataRepository(catalog: catalog);
   final marketService = MarketDataService(
     catalog: catalog,
     repository: marketRepository,
   );
+  final tradingRepository = TradingRepository(
+    prefs: prefs,
+    catalog: catalog,
+  );
+  sl.registerSingleton<SharedPreferences>(prefs);
   sl.registerSingleton<InstrumentCatalog>(catalog);
   sl.registerSingleton<MarketDataRepository>(marketRepository);
   sl.registerSingleton<MarketDataService>(marketService);
+  sl.registerSingleton<TradingRepository>(tradingRepository);
   sl.registerLazySingleton<ThemeCubit>(() => ThemeCubit());
   await marketService.start();
 
@@ -80,7 +89,23 @@ Future<void> init() async {
   sl.registerFactory(() => MarketBloc(getMarket: sl()));
 
   // Watchlist
-  sl.registerFactory(() => WatchlistBloc(getWatchlist: sl()));
+  sl.registerFactory(
+    () => WatchlistBloc(
+      loadWatchlists: sl(),
+      resetWatchlists: sl(),
+      createWatchlist: sl(),
+      renameWatchlist: sl(),
+      deleteWatchlist: sl(),
+      selectWatchlist: sl(),
+      addStockToWatchlist: sl(),
+      removeStockFromWatchlist: sl(),
+      restoreStockToWatchlist: sl(),
+      reorderWatchlistStocks: sl(),
+      saveWatchlistSort: sl(),
+      catalog: sl(),
+      marketData: sl(),
+    ),
+  );
 
   // Auth
   sl.registerFactory(() => LoginCubit());
@@ -107,7 +132,17 @@ Future<void> init() async {
   sl.registerLazySingleton(() => GetMarket(sl()));
 
   // Watchlist
-  sl.registerLazySingleton(() => GetWatchlist(sl()));
+  sl.registerLazySingleton(() => LoadWatchlists(sl()));
+  sl.registerLazySingleton(() => ResetWatchlists(sl()));
+  sl.registerLazySingleton(() => CreateWatchlist(sl()));
+  sl.registerLazySingleton(() => RenameWatchlist(sl()));
+  sl.registerLazySingleton(() => DeleteWatchlist(sl()));
+  sl.registerLazySingleton(() => SelectWatchlist(sl()));
+  sl.registerLazySingleton(() => AddStockToWatchlist(sl()));
+  sl.registerLazySingleton(() => RemoveStockFromWatchlist(sl()));
+  sl.registerLazySingleton(() => RestoreStockToWatchlist(sl()));
+  sl.registerLazySingleton(() => ReorderWatchlistStocks(sl()));
+  sl.registerLazySingleton(() => SaveWatchlistSort(sl()));
 
   // Home
   sl.registerLazySingleton(() => GetHome(sl()));
@@ -131,7 +166,10 @@ Future<void> init() async {
 
   // Watchlist
   sl.registerLazySingleton<WatchlistRepository>(
-    () => WatchlistRepositoryImpl(sl()),
+    () => WatchlistRepositoryImpl(
+      localDataSource: sl(),
+      catalog: sl(),
+    ),
   );
 
   // Home
@@ -157,8 +195,11 @@ Future<void> init() async {
   );
 
   // Watchlist
-  sl.registerLazySingleton<WatchlistDatasource>(
-    () => WatchlistDatasourceImpl(client: sl()),
+  sl.registerLazySingleton<WatchlistLocalDataSource>(
+    () => WatchlistLocalDataSourceImpl(
+      prefs: sl(),
+      catalog: sl(),
+    ),
   );
 
   // Home

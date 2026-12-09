@@ -22,6 +22,13 @@ class MoneyFormatter {
     return isNegative ? '-$formatted' : formatted;
   }
 
+  /// Formats signed [paise] (e.g. `1840` -> `+₹18.40`, `-1220` -> `-₹12.20`).
+  static String formatSignedPaise(int paise) {
+    final sign = paise >= 0 ? '+' : '-';
+    final formatted = _inrFormat.format(paise.abs() / 100.0);
+    return '$sign$formatted';
+  }
+
   /// Formats an index value in hundredths (e.g. `2485050` -> `24,850.50`).
   static String formatIndexValue(int basisPoints) {
     final isNegative = basisPoints < 0;
