@@ -17,6 +17,7 @@ class ManageWatchlistsSheet extends StatelessWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
       builder: (_) => BlocProvider<WatchlistBloc>.value(

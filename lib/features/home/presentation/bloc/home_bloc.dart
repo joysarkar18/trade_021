@@ -1,34 +1,59 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
+import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/features/home/domain/usecases/get_home.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
 /// Manages infrequent UI interaction state (search query & stock filter)
-/// for [HomePage], leaving high-frequency quote updates to per-symbol notifiers.
+/// for [HomePage], persisting the selected filter in [HiveDatabase].
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final GetHome getHome;
   final InstrumentCatalog catalog;
   final MarketDataRepository marketData;
+  final HiveDatabase? hiveDatabase;
 
   HomeBloc({
     required this.getHome,
     required this.catalog,
     required this.marketData,
+    this.hiveDatabase,
   }) : super(
-          HomeState(
-            visibleSymbols: _computeSymbols(
-              catalog: catalog,
-              marketData: marketData,
-              query: '',
-              filter: HomeStockFilter.all,
-            ),
+          _buildInitialState(
+            catalog: catalog,
+            marketData: marketData,
+            hiveDatabase: hiveDatabase,
           ),
         ) {
     on<HomeInitialized>(_onInitialized);
     on<HomeSearchQueryChanged>(_onSearchQueryChanged);
     on<HomeFilterChanged>(_onFilterChanged);
+    on<HomeStateResetRequested>(_onStateResetRequested);
+  }
+
+  static HomeState _buildInitialState({
+    required InstrumentCatalog catalog,
+    required MarketDataRepository marketData,
+    required HiveDatabase? hiveDatabase,
+  }) {
+    final savedFilter = _parseFilter(hiveDatabase?.homeFilterName);
+    return HomeState(
+      filter: savedFilter,
+      visibleSymbols: _computeSymbols(
+        catalog: catalog,
+        marketData: marketData,
+        query: '',
+        filter: savedFilter,
+      ),
+    );
+  }
+
+  static HomeStockFilter _parseFilter(String? name) {
+    for (final value in HomeStockFilter.values) {
+      if (value.name == name) return value;
+    }
+    return HomeStockFilter.all;
   }
 
   void _onInitialized(HomeInitialized event, Emitter<HomeState> emit) {
@@ -66,6 +91,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     HomeFilterChanged event,
     Emitter<HomeState> emit,
   ) {
+    hiveDatabase?.setHomeFilterName(event.filter.name);
     final nextSymbols = _computeSymbols(
       catalog: catalog,
       marketData: marketData,
@@ -76,6 +102,25 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       state.copyWith(
         filter: event.filter,
         visibleSymbols: nextSymbols,
+      ),
+    );
+  }
+
+  void _onStateResetRequested(
+    HomeStateResetRequested event,
+    Emitter<HomeState> emit,
+  ) {
+    const defaultFilter = HomeStockFilter.all;
+    emit(
+      HomeState(
+        searchQuery: '',
+        filter: defaultFilter,
+        visibleSymbols: _computeSymbols(
+          catalog: catalog,
+          marketData: marketData,
+          query: '',
+          filter: defaultFilter,
+        ),
       ),
     );
   }

@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trade_021/core/dependency_injection/injection_container.dart'
     as di;
@@ -12,10 +15,13 @@ import 'package:trade_021/features/watchlist/presentation/pages/watchlist_page.d
 import 'package:trade_021/features/watchlist/presentation/widgets/watchlist_stock_row.dart';
 
 void main() {
+  late Directory tempDir;
+
   setUp(() async {
     await di.sl.reset();
+    tempDir = Directory.systemTemp.createTempSync('watchlist_widget_hive_');
     SharedPreferences.setMockInitialValues({});
-    await di.init();
+    await di.init(hiveDirectoryPath: tempDir.path);
   });
 
   tearDown(() async {
@@ -25,7 +31,11 @@ void main() {
     if (di.sl.isRegistered<MarketDataRepository>()) {
       di.sl<MarketDataRepository>().dispose();
     }
+    await Hive.close();
     await di.sl.reset();
+    if (tempDir.existsSync()) {
+      tempDir.deleteSync(recursive: true);
+    }
   });
 
   Widget buildTestable(Widget child) {
@@ -84,8 +94,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Add stocks'), findsOneWidget);
-    expect(find.text('Added'), findsNWidgets(3));
-    expect(find.text('Add'), findsNWidgets(7));
+    expect(find.byTooltip('Added to watchlist'), findsNWidgets(3));
+    expect(find.byTooltip('Add to watchlist'), findsNWidgets(7));
 
     // Verify all 10 catalog symbols can be found via search.
     final catalog = di.sl<InstrumentCatalog>();
@@ -98,12 +108,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('AXISBANK'), findsOneWidget);
-    expect(find.text('Add'), findsOneWidget);
+    expect(find.byTooltip('Add to watchlist'), findsOneWidget);
 
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.byTooltip('Add to watchlist'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Added'), findsOneWidget);
+    expect(find.byTooltip('Added to watchlist'), findsOneWidget);
   });
 
   testWidgets('WatchlistStockRow binds strictly to symbol key across list order', (tester) async {

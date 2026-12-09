@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:flutter/foundation.dart';
 import 'package:trade_021/core/error/exceptions.dart';
 import 'package:trade_021/core/error/failures.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
@@ -11,6 +12,8 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
 
   final WatchlistLocalDataSource localDataSource;
   final InstrumentCatalog catalog;
+  final ValueNotifier<WatchlistsSnapshot?> _snapshotNotifier =
+      ValueNotifier<WatchlistsSnapshot?>(null);
 
   WatchlistsSnapshot? _cached;
   int _idSequence = 0;
@@ -21,10 +24,15 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
   });
 
   @override
+  ValueListenable<WatchlistsSnapshot?> get snapshotListenable =>
+      _snapshotNotifier;
+
+  @override
   Future<Either<Failure, WatchlistsSnapshot>> loadSnapshot() async {
     try {
       final loaded = await localDataSource.loadSnapshot();
       _cached = loaded;
+      _snapshotNotifier.value = loaded;
       return Right(loaded);
     } on CacheException catch (e) {
       return Left(CacheFailure(message: e.message));
@@ -38,6 +46,7 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
     try {
       final reset = await localDataSource.resetToDefault();
       _cached = reset;
+      _snapshotNotifier.value = reset;
       return Right(reset);
     } on CacheException catch (e) {
       return Left(CacheFailure(message: e.message));
@@ -276,6 +285,7 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
         await localDataSource.saveSnapshot(next);
       }
       _cached = next;
+      _snapshotNotifier.value = next;
       return Right(next);
     } on ValidationException catch (e) {
       return Left(ValidationFailure(message: e.message));
@@ -313,5 +323,10 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
       );
     }
     return trimmed;
+  }
+
+  @override
+  void dispose() {
+    _snapshotNotifier.dispose();
   }
 }

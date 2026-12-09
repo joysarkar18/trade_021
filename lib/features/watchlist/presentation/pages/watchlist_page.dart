@@ -10,6 +10,7 @@ import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/core/trading/order_ticket_sheet.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
 import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
+
 import '../bloc/watchlist_bloc.dart';
 import '../bloc/watchlist_event.dart';
 import '../bloc/watchlist_state.dart';
@@ -115,6 +116,32 @@ class _WatchlistViewState extends State<WatchlistView> {
     bloc.add(WatchlistDeleted(selected.id));
   }
 
+  Future<void> _openWatchlistActionsSheet(
+    BuildContext context, {
+    required WatchlistBloc bloc,
+    required WatchlistState state,
+  }) async {
+    final hasSelected = state.selectedWatchlist != null;
+    final action = await showModalBottomSheet<_WatchlistOverflowAction>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: AppColors.transparent,
+      builder: (_) => _WatchlistActionsSheet(hasSelectedList: hasSelected),
+    );
+    if (!context.mounted || action == null) return;
+
+    switch (action) {
+      case _WatchlistOverflowAction.create:
+        await _openCreateDialog(context, bloc, state);
+      case _WatchlistOverflowAction.rename:
+        await _openRenameDialog(context, bloc, state);
+      case _WatchlistOverflowAction.manage:
+        await ManageWatchlistsSheet.show(context, bloc: bloc);
+      case _WatchlistOverflowAction.delete:
+        await _confirmDelete(context, bloc, state);
+    }
+  }
+
   Future<void> _openOrderTicket(BuildContext context, String symbol) async {
     final catalog = sl<InstrumentCatalog>();
     final marketData = sl<MarketDataRepository>();
@@ -180,8 +207,6 @@ class _WatchlistViewState extends State<WatchlistView> {
         builder: (context, state) {
           final bloc = context.read<WatchlistBloc>();
           final selectedList = state.selectedWatchlist;
-          final showHeaderAddButton =
-              selectedList != null && selectedList.symbols.isNotEmpty;
 
           return Scaffold(
             backgroundColor: colors.background,
@@ -193,29 +218,15 @@ class _WatchlistViewState extends State<WatchlistView> {
                   _WatchlistTopBar(
                     isSearching: _isSearching,
                     searchController: _searchController,
-                    showAddButton: showHeaderAddButton,
                     hasSelectedList: selectedList != null,
                     onSearchToggle: () => _toggleSearch(bloc),
                     onSearchChanged: (value) =>
                         bloc.add(WatchlistSearchChanged(value)),
-                    onAddTap: () => AddStocksSheet.show(
+                    onMenuTap: () => _openWatchlistActionsSheet(
                       context,
                       bloc: bloc,
-                      catalog: catalog,
-                      marketData: marketData,
+                      state: state,
                     ),
-                    onMenuAction: (action) {
-                      switch (action) {
-                        case _WatchlistOverflowAction.create:
-                          _openCreateDialog(context, bloc, state);
-                        case _WatchlistOverflowAction.rename:
-                          _openRenameDialog(context, bloc, state);
-                        case _WatchlistOverflowAction.manage:
-                          ManageWatchlistsSheet.show(context, bloc: bloc);
-                        case _WatchlistOverflowAction.delete:
-                          _confirmDelete(context, bloc, state);
-                      }
-                    },
                   ),
                   if (state.status == WatchlistLoadStatus.ready &&
                       state.watchlists.isNotEmpty) ...[
@@ -224,17 +235,24 @@ class _WatchlistViewState extends State<WatchlistView> {
                       watchlists: state.watchlists,
                       selectedWatchlistId: selectedList?.id,
                       onSelect: (id) => bloc.add(WatchlistSelected(id)),
-                      onCreateTap: () => _openCreateDialog(context, bloc, state),
+                      onCreateTap: () =>
+                          _openCreateDialog(context, bloc, state),
                     ),
                   ],
                   if (selectedList != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     _ListControlsBar(
                       stockCount: selectedList.symbols.length,
                       isEditMode: state.isEditMode,
                       sortOption: state.sortOption,
                       onEditToggle: () =>
                           bloc.add(const WatchlistEditModeToggled()),
+                      onAddTap: () => AddStocksSheet.show(
+                        context,
+                        bloc: bloc,
+                        catalog: catalog,
+                        marketData: marketData,
+                      ),
                       onSortSelected: (option) =>
                           bloc.add(WatchlistSortChanged(option)),
                     ),
@@ -252,7 +270,10 @@ class _WatchlistViewState extends State<WatchlistView> {
                   ],
                   if (state.displayedSymbols.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    _ColumnLabelsRow(isEditMode: state.isEditMode),
+                    _ColumnLabelsRow(
+                      stockCount: selectedList!.symbols.length,
+                      isEditMode: state.isEditMode,
+                    ),
                     const SizedBox(height: 6),
                   ],
                   Expanded(
@@ -283,9 +304,7 @@ class _WatchlistViewState extends State<WatchlistView> {
     final colors = context.colors;
 
     if (state.status == WatchlistLoadStatus.loading) {
-      return Center(
-        child: CircularProgressIndicator(color: colors.accent),
-      );
+      return Center(child: CircularProgressIndicator(color: colors.accent));
     }
 
     if (state.status == WatchlistLoadStatus.error) {
@@ -393,10 +412,7 @@ class _WatchlistViewState extends State<WatchlistView> {
           canDragReorder: false,
           onTap: () => _openOrderTicket(context, symbol),
           onRemove: () => bloc.add(
-            WatchlistStockRemoved(
-              watchlistId: selectedList.id,
-              symbol: symbol,
-            ),
+            WatchlistStockRemoved(watchlistId: selectedList.id, symbol: symbol),
           ),
         );
       },
@@ -407,22 +423,18 @@ class _WatchlistViewState extends State<WatchlistView> {
 class _WatchlistTopBar extends StatelessWidget {
   final bool isSearching;
   final TextEditingController searchController;
-  final bool showAddButton;
   final bool hasSelectedList;
   final VoidCallback onSearchToggle;
   final ValueChanged<String> onSearchChanged;
-  final VoidCallback onAddTap;
-  final ValueChanged<_WatchlistOverflowAction> onMenuAction;
+  final VoidCallback onMenuTap;
 
   const _WatchlistTopBar({
     required this.isSearching,
     required this.searchController,
-    required this.showAddButton,
     required this.hasSelectedList,
     required this.onSearchToggle,
     required this.onSearchChanged,
-    required this.onAddTap,
-    required this.onMenuAction,
+    required this.onMenuTap,
   });
 
   @override
@@ -474,7 +486,7 @@ class _WatchlistTopBar extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
       child: SizedBox(
         height: 42,
         child: Row(
@@ -494,67 +506,142 @@ class _WatchlistTopBar extends StatelessWidget {
                   color: colors.textPrimary,
                 ),
               ),
-            if (showAddButton)
-              IconButton(
-                onPressed: onAddTap,
-                tooltip: 'Add stocks',
-                icon: Icon(
-                  Icons.add_circle_outline_rounded,
-                  size: 23,
-                  color: colors.accentText,
-                ),
-              ),
-            PopupMenuButton<_WatchlistOverflowAction>(
-              color: colors.surface,
+            IconButton(
+              onPressed: onMenuTap,
               tooltip: 'Manage watchlists',
               icon: Icon(
                 Icons.more_vert_rounded,
                 size: 22,
                 color: colors.textPrimary,
               ),
-              onSelected: onMenuAction,
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: _WatchlistOverflowAction.create,
-                  child: Text(
-                    'Create new watchlist',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                if (hasSelectedList)
-                  PopupMenuItem(
-                    value: _WatchlistOverflowAction.rename,
-                    child: Text(
-                      'Rename watchlist',
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                PopupMenuItem(
-                  value: _WatchlistOverflowAction.manage,
-                  child: Text(
-                    'Manage watchlists',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                if (hasSelectedList)
-                  PopupMenuItem(
-                    value: _WatchlistOverflowAction.delete,
-                    child: Text(
-                      'Delete watchlist',
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: colors.negative,
-                      ),
-                    ),
-                  ),
-              ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WatchlistActionsSheet extends StatelessWidget {
+  final bool hasSelectedList;
+
+  const _WatchlistActionsSheet({required this.hasSelectedList});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(top: BorderSide(color: colors.border, width: 1)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Watchlist options',
+            style: context.textStyles.headlineMedium?.copyWith(fontSize: 18),
+          ),
+          const SizedBox(height: 12),
+          _ActionSheetTile(
+            icon: Icons.add_rounded,
+            label: 'Create new watchlist',
+            color: colors.accentText,
+            onTap: () =>
+                Navigator.of(context).pop(_WatchlistOverflowAction.create),
+          ),
+          if (hasSelectedList) ...[
+            const SizedBox(height: 8),
+            _ActionSheetTile(
+              icon: Icons.edit_outlined,
+              label: 'Rename watchlist',
+              color: colors.textPrimary,
+              onTap: () =>
+                  Navigator.of(context).pop(_WatchlistOverflowAction.rename),
+            ),
+          ],
+          const SizedBox(height: 8),
+          _ActionSheetTile(
+            icon: Icons.tune_rounded,
+            label: 'Manage watchlists',
+            color: colors.textPrimary,
+            onTap: () =>
+                Navigator.of(context).pop(_WatchlistOverflowAction.manage),
+          ),
+          if (hasSelectedList) ...[
+            const SizedBox(height: 8),
+            _ActionSheetTile(
+              icon: Icons.delete_outline_rounded,
+              label: 'Delete watchlist',
+              color: colors.negative,
+              onTap: () =>
+                  Navigator.of(context).pop(_WatchlistOverflowAction.delete),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionSheetTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ActionSheetTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Material(
+      color: AppColors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            color: colors.stockCardBackground,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colors.border),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: color),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: AppTypography.bodyMedium.copyWith(
+                  fontSize: 13.5,
+                  color: color,
+                  fontWeight: AppTypography.medium,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -566,6 +653,7 @@ class _ListControlsBar extends StatelessWidget {
   final bool isEditMode;
   final WatchlistSortOption sortOption;
   final VoidCallback onEditToggle;
+  final VoidCallback onAddTap;
   final ValueChanged<WatchlistSortOption> onSortSelected;
 
   const _ListControlsBar({
@@ -573,67 +661,99 @@ class _ListControlsBar extends StatelessWidget {
     required this.isEditMode,
     required this.sortOption,
     required this.onEditToggle,
+    required this.onAddTap,
     required this.onSortSelected,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final countText = stockCount == 1 ? '1 stock' : '$stockCount stocks';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              countText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 12,
-                color: colors.textSecondary,
-                fontWeight: AppTypography.medium,
-              ),
-            ),
-          ),
-          if (stockCount > 0)
+          if (stockCount > 0) ...[
             SizedBox(
-              width: 58,
-              height: 32,
+              width: 72,
+              height: 30,
               child: Material(
                 color: AppColors.transparent,
                 child: InkWell(
                   onTap: onEditToggle,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       color: isEditMode
                           ? colors.accent.withValues(alpha: 0.14)
                           : colors.surface,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isEditMode ? colors.accent : colors.border,
                         width: 1,
                       ),
                     ),
-                    child: Text(
-                      isEditMode ? 'Done' : 'Edit',
-                      style: AppTypography.labelSmall.copyWith(
-                        fontSize: 11.5,
-                        color:
-                            isEditMode ? colors.accentText : colors.textPrimary,
-                        fontWeight: AppTypography.semiBold,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isEditMode
+                              ? Icons.check_rounded
+                              : Icons.edit_outlined,
+                          size: 14,
+                          color: isEditMode
+                              ? colors.accentText
+                              : colors.textSecondary,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          isEditMode ? 'Done' : 'Edit',
+                          style: AppTypography.labelSmall.copyWith(
+                            fontSize: 11.5,
+                            color: isEditMode
+                                ? colors.accentText
+                                : colors.textPrimary,
+                            fontWeight: AppTypography.semiBold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Tooltip(
+              message: 'Add stocks',
+              child: SizedBox(
+                width: 34,
+                height: 30,
+                child: Material(
+                  color: AppColors.transparent,
+                  child: InkWell(
+                    onTap: onAddTap,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: colors.border, width: 1),
+                      ),
+                      child: Icon(
+                        Icons.add_rounded,
+                        size: 17,
+                        color: colors.accentText,
                       ),
                     ),
                   ),
                 ),
               ),
-            )
-          else
-            const SizedBox(width: 58, height: 32),
-          const SizedBox(width: 8),
+            ),
+          ] else
+            const SizedBox(width: 114, height: 30),
+          const Spacer(),
           WatchlistSortMenu(
             selectedOption: sortOption,
             onSelected: onSortSelected,
@@ -645,9 +765,10 @@ class _ListControlsBar extends StatelessWidget {
 }
 
 class _ColumnLabelsRow extends StatelessWidget {
+  final int stockCount;
   final bool isEditMode;
 
-  const _ColumnLabelsRow({required this.isEditMode});
+  const _ColumnLabelsRow({required this.stockCount, required this.isEditMode});
 
   @override
   Widget build(BuildContext context) {
@@ -666,7 +787,7 @@ class _ColumnLabelsRow extends StatelessWidget {
           if (isEditMode) const SizedBox(width: 30),
           Expanded(
             flex: 5,
-            child: Text('STOCK', style: labelStyle),
+            child: Text('STOCKS ($stockCount)', style: labelStyle),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -680,8 +801,8 @@ class _ColumnLabelsRow extends StatelessWidget {
                     style: labelStyle,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Text('CHANGE', style: labelStyle),
+                const SizedBox(width: 10),
+                Text('CHANGE', textAlign: TextAlign.right, style: labelStyle),
               ],
             ),
           ),

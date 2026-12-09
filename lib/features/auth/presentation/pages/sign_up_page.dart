@@ -53,7 +53,7 @@ class _SignUpViewState extends State<_SignUpView> {
   void _onSignUpPressed() {
     FocusScope.of(context).unfocus();
     if (_formKey.currentState?.validate() ?? false) {
-      context.read<SignUpCubit>().completeSignUp();
+      context.read<SignUpCubit>().completeSignUp(email: _emailController.text);
     }
   }
 
@@ -75,6 +75,7 @@ class _SignUpViewState extends State<_SignUpView> {
       listenWhen: (previous, current) =>
           !previous.isSignUpCompleted && current.isSignUpCompleted,
       listener: (context, state) {
+        if (!context.mounted) return;
         context.goNamed(Names.home);
       },
       child: AuthScaffold(

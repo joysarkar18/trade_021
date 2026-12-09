@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
+import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/features/watchlist/data/datasources/watchlist_local_data_source.dart';
 import 'package:trade_021/features/watchlist/data/repositories/watchlist_repository_impl.dart';
 import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
@@ -8,6 +12,8 @@ import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
 void main() {
   late InstrumentCatalog catalog;
   late SharedPreferences prefs;
+  late HiveDatabase hiveDatabase;
+  late Directory tempDir;
   late WatchlistLocalDataSourceImpl localDataSource;
   late WatchlistRepositoryImpl repository;
 
@@ -17,8 +23,9 @@ void main() {
     SharedPreferences.setMockInitialValues(initialPrefs);
     prefs = await SharedPreferences.getInstance();
     localDataSource = WatchlistLocalDataSourceImpl(
-      prefs: prefs,
+      hiveDatabase: hiveDatabase,
       catalog: catalog,
+      legacyPrefs: prefs,
     );
     return WatchlistRepositoryImpl(
       localDataSource: localDataSource,
@@ -27,11 +34,20 @@ void main() {
   }
 
   setUp(() async {
+    tempDir = Directory.systemTemp.createTempSync('watchlist_repo_hive_');
+    hiveDatabase = await HiveDatabase.init(directoryPath: tempDir.path);
     catalog = InstrumentCatalog();
     repository = await createRepo();
   });
 
-  test('initial launch seeds My Watchlist and persists across restart', () async {
+  tearDown(() async {
+    await Hive.close();
+    if (tempDir.existsSync()) {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  test('initial launch seeds My Watchlist and persists in Hive across restart', () async {
     final initial = await repository.loadSnapshot();
     final snapshot = initial.getOrElse(() => throw StateError('Expected right'));
 
@@ -39,10 +55,11 @@ void main() {
     expect(snapshot.watchlists.first.name, 'My Watchlist');
     expect(snapshot.watchlists.first.symbols, ['RELIANCE', 'TCS', 'INFY']);
 
-    // Simulate app restart reading the same SharedPreferences store.
+    // Simulate app restart reading the same Hive store.
+    final restartedHive = await HiveDatabase.init(directoryPath: tempDir.path);
     final restartedRepo = WatchlistRepositoryImpl(
       localDataSource: WatchlistLocalDataSourceImpl(
-        prefs: prefs,
+        hiveDatabase: restartedHive,
         catalog: catalog,
       ),
       catalog: catalog,

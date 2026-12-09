@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
+import 'package:trade_021/features/watchlist/domain/repositories/watchlist_repository.dart';
 import 'package:trade_021/features/watchlist/domain/usecases/watchlist_usecases.dart';
 import 'watchlist_event.dart';
 import 'watchlist_state.dart';
@@ -24,6 +25,7 @@ class WatchlistBloc extends Bloc<WatchlistEvent, WatchlistState> {
   final RestoreStockToWatchlist restoreStockToWatchlist;
   final ReorderWatchlistStocks reorderWatchlistStocks;
   final SaveWatchlistSort saveWatchlistSort;
+  final WatchlistRepository watchlistRepository;
   final InstrumentCatalog catalog;
   final MarketDataRepository marketData;
 
@@ -41,6 +43,7 @@ class WatchlistBloc extends Bloc<WatchlistEvent, WatchlistState> {
     required this.restoreStockToWatchlist,
     required this.reorderWatchlistStocks,
     required this.saveWatchlistSort,
+    required this.watchlistRepository,
     required this.catalog,
     required this.marketData,
   }) : super(const WatchlistState()) {
@@ -58,7 +61,18 @@ class WatchlistBloc extends Bloc<WatchlistEvent, WatchlistState> {
     on<WatchlistSearchChanged>(_onSearchChanged);
     on<WatchlistEditModeToggled>(_onEditModeToggled);
     on<WatchlistSortTickRefreshed>(_onSortTickRefreshed);
+    on<WatchlistExternalSnapshotSynced>(_onExternalSnapshotSynced);
     on<WatchlistMessageCleared>(_onMessageCleared);
+
+    watchlistRepository.snapshotListenable.addListener(_onRepositoryChanged);
+  }
+
+  void _onRepositoryChanged() {
+    if (isClosed) return;
+    final snapshot = watchlistRepository.snapshotListenable.value;
+    if (snapshot != null) {
+      add(WatchlistExternalSnapshotSynced(snapshot));
+    }
   }
 
   Future<void> _onLoaded(
@@ -307,6 +321,20 @@ class WatchlistBloc extends Bloc<WatchlistEvent, WatchlistState> {
     }
   }
 
+  void _onExternalSnapshotSynced(
+    WatchlistExternalSnapshotSynced event,
+    Emitter<WatchlistState> emit,
+  ) {
+    final snapshot = event.snapshot;
+    final currentMatches =
+        state.status == WatchlistLoadStatus.ready &&
+        listEquals(state.watchlists, snapshot.watchlists) &&
+        state.selectedWatchlistId == snapshot.selectedWatchlist?.id &&
+        state.sortOption == snapshot.sortOption;
+    if (currentMatches) return;
+    _emitSnapshot(emit, snapshot);
+  }
+
   void _onMessageCleared(
     WatchlistMessageCleared event,
     Emitter<WatchlistState> emit,
@@ -420,6 +448,7 @@ class WatchlistBloc extends Bloc<WatchlistEvent, WatchlistState> {
 
   @override
   Future<void> close() {
+    watchlistRepository.snapshotListenable.removeListener(_onRepositoryChanged);
     _sortRefreshTimer?.cancel();
     return super.close();
   }

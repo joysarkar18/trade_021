@@ -29,8 +29,11 @@ class MarketDataService {
   final List<Map<String, Object?>> _pendingCommands = [];
 
   int _lastBatchSequence = 0;
+  int _currentTickRate = 1;
   DateTime? _lastErrorLogAt;
   bool _isDisposed = false;
+
+  int get currentTickRate => _currentTickRate;
 
   MarketDataService({
     required this.catalog,
@@ -42,6 +45,7 @@ class MarketDataService {
   }) async {
     if (_isDisposed) return;
     if (_workerIsolate != null) return;
+    _currentTickRate = config.perStockTicksPerSecond;
 
     status.value = MarketFeedStatus.starting;
     _mainReceivePort = ReceivePort();
@@ -94,6 +98,7 @@ class MarketDataService {
   }
 
   void setTickRate(int perStockTicksPerSecond) {
+    _currentTickRate = perStockTicksPerSecond;
     _sendCommand(<String, Object?>{
       'type': 'setTickRate',
       'perStockTicksPerSecond': perStockTicksPerSecond,

@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,7 +6,6 @@ import 'core/constants/app_constants.dart';
 import 'core/dependency_injection/injection_container.dart';
 import 'core/themes/app_theme.dart';
 import 'core/themes/theme_cubit.dart';
-import 'routes/app_pages.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -22,7 +22,7 @@ class MyApp extends StatelessWidget {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeMode,
-            routerConfig: router,
+            routerConfig: sl<GoRouter>(),
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             supportedLocales: const [Locale('en'), Locale('es')],
           );

@@ -4,8 +4,8 @@ import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/features/watchlist/data/repositories/watchlist_repository_impl.dart';
 import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
 
-/// Dialog for creating or renaming a watchlist with inline validation matching
-/// repository rules (trimmed, non-empty, <= 30 chars, case-insensitive unique).
+/// Bottom sheet for creating or renaming a watchlist with inline validation
+/// matching repository rules (trimmed, non-empty, <= 30 chars, case-insensitive unique).
 class WatchlistNameDialog extends StatefulWidget {
   final String title;
   final String submitLabel;
@@ -30,8 +30,11 @@ class WatchlistNameDialog extends StatefulWidget {
     required List<Watchlist> existingWatchlists,
     String? ignoreId,
   }) {
-    return showDialog<String>(
+    return showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: AppColors.transparent,
       builder: (_) => WatchlistNameDialog(
         title: title,
         submitLabel: submitLabel,
@@ -84,66 +87,103 @@ class _WatchlistNameDialogState extends State<WatchlistNameDialog> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return AlertDialog(
-      backgroundColor: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: colors.border),
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + bottomInset),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(top: BorderSide(color: colors.border, width: 1)),
       ),
-      title: Text(
-        widget.title,
-        style: context.textStyles.headlineMedium?.copyWith(fontSize: 18),
-      ),
-      content: Form(
-        key: _formKey,
-        child: TextFormField(
-          controller: _controller,
-          autofocus: true,
-          maxLength: WatchlistRepositoryImpl.maxWatchlistNameLength,
-          textInputAction: TextInputAction.done,
-          validator: _validate,
-          onFieldSubmitted: (_) => _submit(),
-          style: context.textStyles.bodyLarge,
-          decoration: const InputDecoration(
-            labelText: 'Watchlist name',
-            hintText: 'e.g. Banking, IT Stocks',
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                widget.title,
+                style: context.textStyles.headlineMedium?.copyWith(fontSize: 18),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _controller,
+                autofocus: true,
+                maxLength: WatchlistRepositoryImpl.maxWatchlistNameLength,
+                textInputAction: TextInputAction.done,
+                validator: _validate,
+                onFieldSubmitted: (_) => _submit(),
+                style: context.textStyles.bodyLarge,
+                decoration: const InputDecoration(
+                  labelText: 'Watchlist name',
+                  hintText: 'e.g. Banking, IT Stocks',
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                        side: BorderSide(color: colors.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        'Cancel',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _submit,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                        backgroundColor: colors.accent,
+                        foregroundColor: colors.buttonText,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        widget.submitLabel,
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.buttonText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            'Cancel',
-            style: AppTypography.labelMedium.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-        ),
-        ElevatedButton(
-          onPressed: _submit,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(88, 40),
-            backgroundColor: colors.accent,
-            foregroundColor: colors.buttonText,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: Text(
-            widget.submitLabel,
-            style: AppTypography.labelMedium.copyWith(
-              color: colors.buttonText,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
 
-/// Confirmation dialog shown before deleting a watchlist.
+/// Bottom-sheet confirmation shown before deleting a watchlist.
 class DeleteWatchlistDialog extends StatelessWidget {
   final String watchlistName;
 
@@ -156,8 +196,11 @@ class DeleteWatchlistDialog extends StatelessWidget {
     BuildContext context, {
     required String watchlistName,
   }) async {
-    final result = await showDialog<bool>(
+    final result = await showModalBottomSheet<bool>(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: AppColors.transparent,
       builder: (_) => DeleteWatchlistDialog(watchlistName: watchlistName),
     );
     return result == true;
@@ -167,46 +210,82 @@ class DeleteWatchlistDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AlertDialog(
-      backgroundColor: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: colors.border),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(top: BorderSide(color: colors.border, width: 1)),
       ),
-      title: Text(
-        'Delete "$watchlistName"?',
-        style: context.textStyles.headlineMedium?.copyWith(fontSize: 18),
-      ),
-      content: Text(
-        'Deleting this watchlist removes only its saved stock membership and order. It will not remove stocks from the app or other watchlists.',
-        style: context.textStyles.bodyMedium?.copyWith(fontSize: 13),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(
-            'Cancel',
-            style: AppTypography.labelMedium.copyWith(
-              color: colors.textSecondary,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ),
-        ),
-        ElevatedButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(88, 40),
-            backgroundColor: colors.negative,
-            foregroundColor: AppColors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+          const SizedBox(height: 18),
+          Text(
+            'Delete "$watchlistName"?',
+            style: context.textStyles.headlineMedium?.copyWith(fontSize: 18),
           ),
-          child: Text(
-            'Delete',
-            style: AppTypography.labelMedium.copyWith(color: AppColors.white),
+          const SizedBox(height: 8),
+          Text(
+            'Deleting this watchlist removes only its saved stock membership and order. It will not remove stocks from the app or other watchlists.',
+            style: context.textStyles.bodyMedium?.copyWith(fontSize: 13),
           ),
-        ),
-      ],
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    side: BorderSide(color: colors.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Cancel',
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    backgroundColor: colors.negative,
+                    foregroundColor: AppColors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Delete',
+                    style: AppTypography.labelMedium.copyWith(
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

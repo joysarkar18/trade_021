@@ -32,6 +32,7 @@ class OrderTicketSheet extends StatefulWidget {
   }) {
     return showModalBottomSheet<ExecutedOrder>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
       builder: (_) => OrderTicketSheet(

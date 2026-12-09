@@ -1,13 +1,19 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trade_021/core/storage/hive_database.dart';
 
-/// Holds the active [ThemeMode] and toggles cleanly between light and dark modes.
+/// Holds the active [ThemeMode], persisting changes in [HiveDatabase].
 class ThemeCubit extends Cubit<ThemeMode> {
-  ThemeCubit() : super(ThemeMode.system);
+  final HiveDatabase? _hiveDatabase;
+
+  ThemeCubit({HiveDatabase? hiveDatabase})
+      : _hiveDatabase = hiveDatabase,
+        super(hiveDatabase?.themeMode ?? ThemeMode.system);
 
   void toggleTheme(Brightness currentBrightness) {
-    emit(
-      currentBrightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
-    );
+    final nextMode =
+        currentBrightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
+    emit(nextMode);
+    _hiveDatabase?.setThemeMode(nextMode);
   }
 }

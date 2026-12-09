@@ -14,11 +14,17 @@ import 'stock_sparkline.dart';
 class StockPriceRow extends StatelessWidget {
   final InstrumentDefinition instrument;
   final MarketDataRepository marketData;
+  final bool isBookmarked;
+  final VoidCallback? onBookmarkTap;
+  final VoidCallback? onTap;
 
   const StockPriceRow({
     super.key,
     required this.instrument,
     required this.marketData,
+    this.isBookmarked = false,
+    this.onBookmarkTap,
+    this.onTap,
   });
 
   @override
@@ -64,9 +70,7 @@ class StockPriceRow extends StatelessWidget {
       ],
     );
 
-    const staticWatchlistButton = _WatchlistIconButton();
-
-    return Container(
+    final rowCard = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
         color: colors.stockCardBackground,
@@ -86,8 +90,22 @@ class StockPriceRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          staticWatchlistButton,
+          _WatchlistIconButton(
+            isBookmarked: isBookmarked,
+            onTap: onBookmarkTap,
+          ),
         ],
+      ),
+    );
+
+    if (onTap == null) return rowCard;
+
+    return Material(
+      color: AppColors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: rowCard,
       ),
     );
   }
@@ -140,27 +158,47 @@ class _LiveQuoteMetrics extends StatelessWidget {
 }
 
 class _WatchlistIconButton extends StatelessWidget {
-  const _WatchlistIconButton();
+  final bool isBookmarked;
+  final VoidCallback? onTap;
+
+  const _WatchlistIconButton({
+    required this.isBookmarked,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
     return Tooltip(
-      message: 'Add to watchlist',
-      child: Container(
-        width: 34,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colors.surface,
+      message: isBookmarked ? 'Added to watchlist' : 'Add to watchlist',
+      child: Material(
+        color: AppColors.transparent,
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: colors.border, width: 1),
-        ),
-        child: Icon(
-          Icons.bookmark_add_outlined,
-          size: 18,
-          color: colors.accentText,
+          child: Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isBookmarked
+                  ? colors.accent.withValues(alpha: 0.14)
+                  : colors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isBookmarked ? colors.accent : colors.border,
+                width: 1,
+              ),
+            ),
+            child: Icon(
+              isBookmarked
+                  ? Icons.bookmark_rounded
+                  : Icons.bookmark_add_outlined,
+              size: 18,
+              color: colors.accentText,
+            ),
+          ),
         ),
       ),
     );

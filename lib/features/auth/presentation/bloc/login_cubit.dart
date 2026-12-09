@@ -1,16 +1,22 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:trade_021/core/auth/auth_session_service.dart';
 import 'login_state.dart';
 
-/// Manages UI-only interactions and navigation flow for the login screen.
+/// Manages login interactions and persists login status via [AuthSessionService].
 class LoginCubit extends Cubit<LoginState> {
-  LoginCubit() : super(const LoginState());
+  final AuthSessionService? authSession;
+
+  LoginCubit({this.authSession}) : super(const LoginState());
 
   void togglePasswordVisibility() {
     emit(state.copyWith(obscurePassword: !state.obscurePassword));
   }
 
-  void completeLogin() {
-    emit(state.copyWith(isLoginCompleted: true));
+  Future<void> completeLogin({String? email}) async {
+    await authSession?.login(email: email);
+    if (!isClosed) {
+      emit(state.copyWith(isLoginCompleted: true));
+    }
   }
 
   void resetFlow() {

@@ -1,9 +1,14 @@
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trade_021/core/auth/auth_session_service.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/market_data/market_data_service.dart';
+import 'package:trade_021/core/market_data/simulation_config.dart';
+import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/core/themes/theme_cubit.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
+import 'package:trade_021/routes/app_pages.dart';
 import 'package:trade_021/features/orders/data/datasources/orders_datasource.dart';
 import 'package:trade_021/features/orders/data/repositories/orders_repository_impl.dart';
 import 'package:trade_021/features/orders/domain/repositories/orders_repository.dart';
@@ -38,11 +43,19 @@ import '../network/api_client.dart';
 
 final sl = GetIt.instance;
 
-Future<void> init() async {
+Future<void> init({String? hiveDirectoryPath}) async {
   if (sl.isRegistered<MarketDataService>()) return;
 
-  // Core market engine (one authoritative catalog, repository & isolate service)
+  // Core local persistence: SharedPreferences for auth session, Hive (NoSQL) for app state
   final prefs = await SharedPreferences.getInstance();
+  final hiveDatabase = await HiveDatabase.init(directoryPath: hiveDirectoryPath);
+  final authSession = AuthSessionService(prefs: prefs);
+  final appRouter = createAppRouter(
+    authSession: authSession,
+    hiveDatabase: hiveDatabase,
+  );
+
+  // Core market engine (one authoritative catalog, repository & isolate service)
   final catalog = InstrumentCatalog();
   final marketRepository = MarketDataRepository(catalog: catalog);
   final marketService = MarketDataService(
@@ -50,16 +63,24 @@ Future<void> init() async {
     repository: marketRepository,
   );
   final tradingRepository = TradingRepository(
-    prefs: prefs,
+    hiveDatabase: hiveDatabase,
     catalog: catalog,
+    legacyPrefs: prefs,
   );
   sl.registerSingleton<SharedPreferences>(prefs);
+  sl.registerSingleton<HiveDatabase>(hiveDatabase);
+  sl.registerSingleton<AuthSessionService>(authSession);
+  sl.registerSingleton<GoRouter>(appRouter);
   sl.registerSingleton<InstrumentCatalog>(catalog);
   sl.registerSingleton<MarketDataRepository>(marketRepository);
   sl.registerSingleton<MarketDataService>(marketService);
   sl.registerSingleton<TradingRepository>(tradingRepository);
-  sl.registerLazySingleton<ThemeCubit>(() => ThemeCubit());
-  await marketService.start();
+  sl.registerLazySingleton<ThemeCubit>(
+    () => ThemeCubit(hiveDatabase: sl()),
+  );
+  await marketService.start(
+    config: SimulationConfig(perStockTicksPerSecond: hiveDatabase.marketTickRate),
+  );
 
   // Register services
   sl.registerLazySingleton<Dio>(
@@ -102,14 +123,15 @@ Future<void> init() async {
       restoreStockToWatchlist: sl(),
       reorderWatchlistStocks: sl(),
       saveWatchlistSort: sl(),
+      watchlistRepository: sl(),
       catalog: sl(),
       marketData: sl(),
     ),
   );
 
   // Auth
-  sl.registerFactory(() => LoginCubit());
-  sl.registerFactory(() => SignUpCubit());
+  sl.registerFactory(() => LoginCubit(authSession: sl()));
+  sl.registerFactory(() => SignUpCubit(authSession: sl()));
 
   // Home
   sl.registerFactory(
@@ -117,6 +139,7 @@ Future<void> init() async {
       getHome: sl(),
       catalog: sl(),
       marketData: sl(),
+      hiveDatabase: sl(),
     ),
   );
 
@@ -197,8 +220,9 @@ Future<void> init() async {
   // Watchlist
   sl.registerLazySingleton<WatchlistLocalDataSource>(
     () => WatchlistLocalDataSourceImpl(
-      prefs: sl(),
+      hiveDatabase: sl(),
       catalog: sl(),
+      legacyPrefs: sl(),
     ),
   );
 
@@ -207,4 +231,5 @@ Future<void> init() async {
     () => HomeDatasourceImpl(client: sl()),
   );
 
+  await sl<WatchlistRepository>().loadSnapshot();
 }

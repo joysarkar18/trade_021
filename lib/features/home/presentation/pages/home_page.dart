@@ -1,20 +1,27 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trade_021/core/auth/auth_session_service.dart';
 import 'package:trade_021/core/dependency_injection/injection_container.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/market_data/market_data_service.dart';
+import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/core/themes/theme_cubit.dart';
+import 'package:trade_021/core/trading/trading_repository.dart';
+import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
+import 'package:trade_021/features/watchlist/domain/repositories/watchlist_repository.dart';
+import 'package:trade_021/features/watchlist/presentation/widgets/watchlist_save_sheet.dart';
+import 'package:trade_021/routes/app_routes.dart';
 
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
 import '../widgets/home_header.dart';
 import '../widgets/index_summary_card.dart';
-import '../widgets/quick_buy_sheet.dart';
+import '../widgets/profile_actions_sheet.dart';
 import '../widgets/stock_price_row.dart';
 
 /// Home overview screen with a fixed top section (header, indices, filter)
@@ -62,6 +69,7 @@ class _HomeViewState extends State<HomeView> {
     final colors = context.colors;
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: AppColors.transparent,
       builder: (_) => Container(
         decoration: BoxDecoration(
@@ -100,12 +108,55 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 
-  void _openFeedDiagnostics() {
-    showModalBottomSheet<void>(
+  Future<void> _openProfileActions() async {
+    final action = await showModalBottomSheet<ProfileSheetAction>(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
       backgroundColor: AppColors.transparent,
-      builder: (_) => FeedStatusSheet(marketService: sl<MarketDataService>()),
+      builder: (_) => ProfileActionsSheet(
+        authSession: sl<AuthSessionService>(),
+        marketService: sl<MarketDataService>(),
+        hiveDatabase: sl<HiveDatabase>(),
+      ),
     );
+    if (!mounted || action == null) return;
+
+    switch (action) {
+      case ProfileSheetAction.resetData:
+        await _confirmAndResetData();
+      case ProfileSheetAction.logout:
+        await sl<HiveDatabase>().setLastRoute(Routes.home);
+        await sl<AuthSessionService>().logout();
+    }
+  }
+
+  Future<void> _confirmAndResetData() async {
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: AppColors.transparent,
+      builder: (_) => const ConfirmResetDataSheet(),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await sl<HiveDatabase>().resetAppState();
+    await sl<TradingRepository>().resetToDefault();
+    await sl<WatchlistRepository>().resetToDefault();
+    sl<MarketDataService>().setTickRate(1);
+
+    if (!mounted) return;
+    _searchController.clear();
+    if (_isSearching) {
+      setState(() => _isSearching = false);
+    }
+    context.read<HomeBloc>().add(const HomeStateResetRequested());
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('App data reset to defaults.')),
+      );
   }
 
   @override
@@ -114,6 +165,7 @@ class _HomeViewState extends State<HomeView> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final catalog = sl<InstrumentCatalog>();
     final marketData = sl<MarketDataRepository>();
+    final watchlistRepository = sl<WatchlistRepository>();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -139,7 +191,7 @@ class _HomeViewState extends State<HomeView> {
                           .read<ThemeCubit>()
                           .toggleTheme(Theme.of(context).brightness),
                       onNotificationTap: _openNotifications,
-                      onAvatarTap: _openFeedDiagnostics,
+                      onAvatarTap: _openProfileActions,
                     ),
                   ),
                   Expanded(
@@ -191,10 +243,28 @@ class _HomeViewState extends State<HomeView> {
                               itemBuilder: (context, index) {
                                 final symbol = state.visibleSymbols[index];
                                 final instrument = catalog.getBySymbol(symbol);
-                                return StockPriceRow(
+                                return ValueListenableBuilder<WatchlistsSnapshot?>(
                                   key: ValueKey(symbol),
-                                  instrument: instrument,
-                                  marketData: marketData,
+                                  valueListenable:
+                                      watchlistRepository.snapshotListenable,
+                                  builder: (context, snapshot, _) {
+                                    final isBookmarked = snapshot?.watchlists
+                                            .any(
+                                              (w) => w.symbols.contains(symbol),
+                                            ) ??
+                                        false;
+                                    return StockPriceRow(
+                                      instrument: instrument,
+                                      marketData: marketData,
+                                      isBookmarked: isBookmarked,
+                                      onBookmarkTap: () =>
+                                          WatchlistBookmarkHandler.handleTap(
+                                        context,
+                                        instrument: instrument,
+                                        repository: watchlistRepository,
+                                      ),
+                                    );
+                                  },
                                 );
                               },
                             ),

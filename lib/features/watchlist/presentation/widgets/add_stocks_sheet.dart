@@ -1,18 +1,16 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
-import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
-import 'package:trade_021/core/market_data/stock_quote.dart';
-import 'package:trade_021/core/money/money_formatter.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
+import 'package:trade_021/features/home/presentation/widgets/stock_price_row.dart';
 import 'package:trade_021/features/watchlist/presentation/bloc/watchlist_bloc.dart';
 import 'package:trade_021/features/watchlist/presentation/bloc/watchlist_event.dart';
 import 'package:trade_021/features/watchlist/presentation/bloc/watchlist_state.dart';
 
 /// Bottom-sheet picker displaying all 10 supported [InstrumentCatalog] stocks
-/// with live quotes and Add / Added states for the currently selected watchlist.
+/// using the same card layout and bookmark toggle button as the Home screen.
 class AddStocksSheet extends StatefulWidget {
   final InstrumentCatalog catalog;
   final MarketDataRepository marketData;
@@ -31,6 +29,7 @@ class AddStocksSheet extends StatefulWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
       builder: (_) => BlocProvider<WatchlistBloc>.value(
@@ -52,6 +51,24 @@ class _AddStocksSheetState extends State<AddStocksSheet> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _toggleStock(
+    BuildContext context, {
+    required String watchlistId,
+    required String symbol,
+    required bool isAdded,
+  }) {
+    final bloc = context.read<WatchlistBloc>();
+    if (isAdded) {
+      bloc.add(
+        WatchlistStockRemoved(watchlistId: watchlistId, symbol: symbol),
+      );
+    } else {
+      bloc.add(
+        WatchlistStockAdded(watchlistId: watchlistId, symbol: symbol),
+      );
+    }
   }
 
   @override
@@ -81,7 +98,8 @@ class _AddStocksSheetState extends State<AddStocksSheet> {
           final filtered = allInstruments.where((inst) {
             if (normalized.isEmpty) return true;
             return inst.symbol.toLowerCase().contains(normalized) ||
-                inst.displayName.toLowerCase().contains(normalized);
+                inst.displayName.toLowerCase().contains(normalized) ||
+                inst.homePrimaryTitle.toLowerCase().contains(normalized);
           }).toList(growable: false);
 
           return Column(
@@ -131,7 +149,7 @@ class _AddStocksSheetState extends State<AddStocksSheet> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _searchController,
                   onChanged: (value) => setState(() => _query = value),
@@ -160,7 +178,7 @@ class _AddStocksSheetState extends State<AddStocksSheet> {
               ),
               if (allAdded)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
@@ -211,23 +229,23 @@ class _AddStocksSheetState extends State<AddStocksSheet> {
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                         itemCount: filtered.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           final inst = filtered[index];
                           final isAdded = currentSymbols.contains(inst.symbol);
-                          return _PickerStockRow(
+                          return StockPriceRow(
                             key: ValueKey('picker-${inst.symbol}'),
                             instrument: inst,
                             marketData: widget.marketData,
-                            isAdded: isAdded,
-                            onAdd: () => context.read<WatchlistBloc>().add(
-                                  WatchlistStockAdded(
-                                    watchlistId: selectedList.id,
-                                    symbol: inst.symbol,
-                                  ),
-                                ),
+                            isBookmarked: isAdded,
+                            onBookmarkTap: () => _toggleStock(
+                              context,
+                              watchlistId: selectedList.id,
+                              symbol: inst.symbol,
+                              isAdded: isAdded,
+                            ),
                           );
                         },
                       ),
@@ -235,142 +253,6 @@ class _AddStocksSheetState extends State<AddStocksSheet> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _PickerStockRow extends StatelessWidget {
-  final InstrumentDefinition instrument;
-  final MarketDataRepository marketData;
-  final bool isAdded;
-  final VoidCallback onAdd;
-
-  const _PickerStockRow({
-    super.key,
-    required this.instrument,
-    required this.marketData,
-    required this.isAdded,
-    required this.onAdd,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.stockCardBackground,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  instrument.symbol,
-                  style: AppTypography.titleMedium.copyWith(
-                    fontSize: 13.5,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  instrument.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 11,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 4,
-            child: ValueListenableBuilder<StockQuote>(
-              valueListenable: marketData.quoteFor(instrument.symbol),
-              builder: (context, quote, _) {
-                final changePaise = quote.changePaise;
-                final changeColor = changePaise > 0
-                    ? colors.positive
-                    : changePaise < 0
-                        ? colors.negative
-                        : colors.textSecondary;
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      MoneyFormatter.formatPaise(quote.lastPricePaise),
-                      style: AppTypography.numericMedium.copyWith(
-                        fontSize: 13,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${MoneyFormatter.formatSignedPaise(changePaise)} (${MoneyFormatter.formatSignedPercent(quote.changePercent)})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.numericSmall.copyWith(
-                        fontSize: 10.5,
-                        color: changeColor,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 10),
-          isAdded
-              ? Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Text(
-                    'Added',
-                    style: AppTypography.labelSmall.copyWith(
-                      fontSize: 11.5,
-                      color: colors.textDisabled,
-                    ),
-                  ),
-                )
-              : OutlinedButton(
-                  onPressed: onAdd,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(64, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    backgroundColor: colors.accent.withValues(alpha: 0.14),
-                    side: BorderSide(color: colors.accent),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                  child: Text(
-                    'Add',
-                    style: AppTypography.labelSmall.copyWith(
-                      fontSize: 11.5,
-                      color: colors.accentText,
-                      fontWeight: AppTypography.semiBold,
-                    ),
-                  ),
-                ),
-        ],
       ),
     );
   }

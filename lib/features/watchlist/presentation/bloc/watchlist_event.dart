@@ -127,6 +127,15 @@ final class WatchlistSortTickRefreshed extends WatchlistEvent {
   const WatchlistSortTickRefreshed();
 }
 
+final class WatchlistExternalSnapshotSynced extends WatchlistEvent {
+  final WatchlistsSnapshot snapshot;
+
+  const WatchlistExternalSnapshotSynced(this.snapshot);
+
+  @override
+  List<Object?> get props => [snapshot];
+}
+
 final class WatchlistMessageCleared extends WatchlistEvent {
   const WatchlistMessageCleared();
 }

@@ -185,7 +185,7 @@ class FeedStatusSheet extends StatefulWidget {
 }
 
 class _FeedStatusSheetState extends State<FeedStatusSheet> {
-  int _selectedRate = 1;
+  late int _selectedRate = widget.marketService.currentTickRate;
 
   @override
   Widget build(BuildContext context) {

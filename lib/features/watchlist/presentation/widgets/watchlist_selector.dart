@@ -3,8 +3,8 @@ import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
 
-/// Horizontally scrollable selector chips for switching between watchlists
-/// or creating a new list.
+/// Sleek underline-style watchlist tab strip with a full-width hairline divider
+/// and a "+ New" action anchored cleanly on the right edge.
 class WatchlistSelector extends StatelessWidget {
   final List<Watchlist> watchlists;
   final String? selectedWatchlistId;
@@ -23,104 +23,87 @@ class WatchlistSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: watchlists.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          if (index == watchlists.length) {
-            return Material(
-              color: AppColors.transparent,
-              child: InkWell(
-                onTap: onCreateTap,
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: colors.border, width: 1),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.add_rounded,
-                        size: 16,
-                        color: colors.accentText,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'New list',
-                        style: AppTypography.labelSmall.copyWith(
-                          fontSize: 12,
-                          color: colors.accentText,
-                          fontWeight: AppTypography.semiBold,
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: colors.divider, width: 1),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(left: 16, right: 8),
+              itemCount: watchlists.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 18),
+              itemBuilder: (context, index) {
+                final list = watchlists[index];
+                final isSelected = list.id == selectedWatchlistId;
+
+                return InkWell(
+                  onTap: () => onSelect(list.id),
+                  splashColor: colors.accent.withValues(alpha: 0.08),
+                  highlightColor: AppColors.transparent,
+                  child: Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: isSelected
+                              ? colors.accent
+                              : AppColors.transparent,
+                          width: 2.2,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }
-
-          final list = watchlists[index];
-          final isSelected = list.id == selectedWatchlistId;
-
-          return Material(
-            color: AppColors.transparent,
-            child: InkWell(
-              onTap: () => onSelect(list.id),
-              borderRadius: BorderRadius.circular(18),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? colors.accent.withValues(alpha: 0.14)
-                      : colors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isSelected ? colors.accent : colors.border,
-                    width: isSelected ? 1.2 : 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
+                    ),
+                    child: Text(
                       list.name,
                       style: AppTypography.labelSmall.copyWith(
-                        fontSize: 12.5,
-                        color:
-                            isSelected ? colors.accentText : colors.textPrimary,
+                        fontSize: 13,
+                        color: isSelected
+                            ? colors.accentText
+                            : colors.textSecondary,
                         fontWeight: isSelected
                             ? AppTypography.semiBold
                             : AppTypography.medium,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${list.symbols.length}',
-                      style: AppTypography.numericSmall.copyWith(
-                        fontSize: 11,
-                        color: isSelected
-                            ? colors.accentText
-                            : colors.textSecondary,
-                      ),
+                  ),
+                );
+              },
+            ),
+          ),
+          InkWell(
+            onTap: onCreateTap,
+            splashColor: colors.accent.withValues(alpha: 0.08),
+            highlightColor: AppColors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.add_rounded,
+                    size: 16,
+                    color: colors.accentText,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    'New',
+                    style: AppTypography.labelSmall.copyWith(
+                      fontSize: 12.5,
+                      color: colors.accentText,
+                      fontWeight: AppTypography.semiBold,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }

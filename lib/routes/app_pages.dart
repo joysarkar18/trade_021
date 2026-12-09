@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trade_021/core/auth/auth_session_service.dart';
+import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/core/widgets/main_nav_shell.dart';
 import 'package:trade_021/features/auth/presentation/pages/login_page.dart';
 import 'package:trade_021/features/auth/presentation/pages/sign_up_page.dart';
@@ -10,10 +12,31 @@ import 'package:trade_021/features/portfolio/presentation/pages/portfolio_page.d
 import 'package:trade_021/features/watchlist/presentation/pages/watchlist_page.dart';
 import 'app_routes.dart';
 
-final router = GoRouter(
-  initialLocation: Routes.login,
-  navigatorKey: GlobalNavigation.instance.navigatorKey,
-  routes: [
+GoRouter createAppRouter({
+  required AuthSessionService authSession,
+  required HiveDatabase hiveDatabase,
+}) {
+  final initialRoute =
+      authSession.isLoggedIn ? hiveDatabase.lastRoute : Routes.login;
+
+  return GoRouter(
+    initialLocation: initialRoute,
+    navigatorKey: GlobalNavigation.instance.navigatorKey,
+    refreshListenable: authSession.isLoggedInNotifier,
+    redirect: (context, state) {
+      final loggedIn = authSession.isLoggedIn;
+      final location = state.matchedLocation;
+      final isAuthRoute = location == Routes.login || location == Routes.signUp;
+
+      if (!loggedIn && !isAuthRoute) {
+        return Routes.login;
+      }
+      if (loggedIn && isAuthRoute) {
+        return hiveDatabase.lastRoute;
+      }
+      return null;
+    },
+    routes: [
     GoRoute(
       name: Names.login,
       path: Routes.login,
@@ -75,8 +98,9 @@ final router = GoRouter(
         ),
       ],
     ),
-  ],
-);
+    ],
+  );
+}
 
 class GlobalNavigation {
   static final GlobalNavigation instance = GlobalNavigation._internal();

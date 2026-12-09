@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
+import 'package:trade_021/core/storage/hive_database.dart';
 
 enum OrderSide { buy, sell }
 
@@ -145,71 +146,107 @@ class TradingState extends Equatable {
   List<Object> get props => [walletBalancePaise, holdings, orders];
 }
 
-/// Manages integer-paise wallet, holdings, and persisted trade execution
+/// Manages integer-paise wallet, holdings, and Hive-persisted trade execution
 /// shared across Watchlist, Market, Portfolio, and Orders.
 class TradingRepository {
   static const String storageKey = '021_trade.trading_state.v1';
+  static const String hiveStateKey = 'trading_state';
 
-  final SharedPreferences _prefs;
+  final HiveDatabase _hiveDatabase;
   final InstrumentCatalog _catalog;
   final ValueNotifier<TradingState> state;
 
   bool _isExecuting = false;
 
   TradingRepository({
-    required SharedPreferences prefs,
+    required HiveDatabase hiveDatabase,
     required InstrumentCatalog catalog,
-  })  : _prefs = prefs,
+    SharedPreferences? legacyPrefs,
+  })  : _hiveDatabase = hiveDatabase,
         _catalog = catalog,
         state = ValueNotifier<TradingState>(
-          _loadInitialState(prefs, catalog),
+          _loadInitialState(hiveDatabase, catalog, legacyPrefs: legacyPrefs),
         );
 
   static TradingState _loadInitialState(
-    SharedPreferences prefs,
+    HiveDatabase hiveDatabase,
+    InstrumentCatalog catalog, {
+    SharedPreferences? legacyPrefs,
+  }) {
+    final rawHive = hiveDatabase.tradingBox.get(hiveStateKey);
+    if (rawHive != null) {
+      return _decodeTradingMap(rawHive, catalog);
+    }
+
+    final rawJson = legacyPrefs?.getString(storageKey);
+    if (rawJson != null && rawJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawJson);
+        final migrated = _decodeTradingMap(decoded, catalog);
+        hiveDatabase.tradingBox.put(hiveStateKey, _encodeState(migrated));
+        return migrated;
+      } catch (_) {
+        return TradingState.initial();
+      }
+    }
+
+    return TradingState.initial();
+  }
+
+  static TradingState _decodeTradingMap(
+    Object? decoded,
     InstrumentCatalog catalog,
   ) {
-    final rawJson = prefs.getString(storageKey);
-    if (rawJson == null || rawJson.isEmpty) {
-      return TradingState.initial();
-    }
+    if (decoded is! Map) return TradingState.initial();
+    final balance = decoded['walletBalancePaise'];
+    if (balance is! int || balance < 0) return TradingState.initial();
 
-    try {
-      final decoded = jsonDecode(rawJson);
-      if (decoded is! Map) return TradingState.initial();
-      final balance = decoded['walletBalancePaise'];
-      if (balance is! int || balance < 0) return TradingState.initial();
-
-      final rawHoldings = decoded['holdings'];
-      final holdings = <String, HoldingPosition>{};
-      if (rawHoldings is List) {
-        for (final item in rawHoldings) {
-          final parsed = HoldingPosition.fromJson(item);
-          if (parsed != null && catalog.contains(parsed.symbol)) {
-            holdings[parsed.symbol] = parsed;
-          }
+    final rawHoldings = decoded['holdings'];
+    final holdings = <String, HoldingPosition>{};
+    if (rawHoldings is List) {
+      for (final item in rawHoldings) {
+        final parsed = HoldingPosition.fromJson(item);
+        if (parsed != null && catalog.contains(parsed.symbol)) {
+          holdings[parsed.symbol] = parsed;
         }
       }
+    }
 
-      final rawOrders = decoded['orders'];
-      final orders = <ExecutedOrder>[];
-      if (rawOrders is List) {
-        for (final item in rawOrders) {
-          final parsed = ExecutedOrder.fromJson(item);
-          if (parsed != null && catalog.contains(parsed.symbol)) {
-            orders.add(parsed);
-          }
+    final rawOrders = decoded['orders'];
+    final orders = <ExecutedOrder>[];
+    if (rawOrders is List) {
+      for (final item in rawOrders) {
+        final parsed = ExecutedOrder.fromJson(item);
+        if (parsed != null && catalog.contains(parsed.symbol)) {
+          orders.add(parsed);
         }
       }
-
-      return TradingState(
-        walletBalancePaise: balance,
-        holdings: Map<String, HoldingPosition>.unmodifiable(holdings),
-        orders: List<ExecutedOrder>.unmodifiable(orders),
-      );
-    } catch (_) {
-      return TradingState.initial();
     }
+
+    return TradingState(
+      walletBalancePaise: balance,
+      holdings: Map<String, HoldingPosition>.unmodifiable(holdings),
+      orders: List<ExecutedOrder>.unmodifiable(orders),
+    );
+  }
+
+  static Map<String, Object?> _encodeState(TradingState nextState) {
+    return <String, Object?>{
+      'version': 1,
+      'walletBalancePaise': nextState.walletBalancePaise,
+      'holdings': nextState.holdings.values
+          .map((h) => h.toJson())
+          .toList(growable: false),
+      'orders':
+          nextState.orders.map((o) => o.toJson()).toList(growable: false),
+    };
+  }
+
+  /// Resets wallet balance, holdings, and orders in Hive back to defaults.
+  Future<void> resetToDefault() async {
+    final initial = TradingState.initial();
+    await _hiveDatabase.tradingBox.put(hiveStateKey, _encodeState(initial));
+    state.value = initial;
   }
 
   Future<ExecutedOrder> executeOrder({
@@ -295,20 +332,10 @@ class TradingRepository {
         orders: List<ExecutedOrder>.unmodifiable([order, ...current.orders]),
       );
 
-      final payload = jsonEncode(<String, Object?>{
-        'version': 1,
-        'walletBalancePaise': nextState.walletBalancePaise,
-        'holdings': nextState.holdings.values
-            .map((h) => h.toJson())
-            .toList(growable: false),
-        'orders':
-            nextState.orders.map((o) => o.toJson()).toList(growable: false),
-      });
-
-      final saved = await _prefs.setString(storageKey, payload);
-      if (!saved) {
-        throw StateError('Failed to persist trade state.');
-      }
+      await _hiveDatabase.tradingBox.put(
+        hiveStateKey,
+        _encodeState(nextState),
+      );
 
       state.value = nextState;
       return order;

@@ -49,7 +49,7 @@ class _LoginViewState extends State<_LoginView> {
   void _onLoginPressed() {
     FocusScope.of(context).unfocus();
     if (_formKey.currentState?.validate() ?? false) {
-      context.read<LoginCubit>().completeLogin();
+      context.read<LoginCubit>().completeLogin(email: _emailController.text);
     }
   }
 
@@ -57,6 +57,7 @@ class _LoginViewState extends State<_LoginView> {
     FocusScope.of(context).unfocus();
     final email = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
       builder: (_) => const ForgotPasswordSheet(),
@@ -85,6 +86,7 @@ class _LoginViewState extends State<_LoginView> {
       listenWhen: (previous, current) =>
           !previous.isLoginCompleted && current.isLoginCompleted,
       listener: (context, state) {
+        if (!context.mounted) return;
         context.goNamed(Names.home);
       },
       child: AuthScaffold(

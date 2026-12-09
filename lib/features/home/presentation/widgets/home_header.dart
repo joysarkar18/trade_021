@@ -118,33 +118,37 @@ class HomeHeader extends StatelessWidget {
             onTap: onNotificationTap,
           ),
           const SizedBox(width: 6),
-          Material(
-            color: AppColors.transparent,
-            child: InkWell(
-              onTap: onAvatarTap,
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colors.surface,
-                  border: Border.all(
-                    color: colors.accent.withValues(alpha: 0.65),
-                    width: 1.2,
+          Tooltip(
+            message: 'Profile & settings',
+            child: Material(
+              color: AppColors.transparent,
+              child: InkWell(
+                key: const ValueKey('home_profile_avatar'),
+                onTap: onAvatarTap,
+                customBorder: const CircleBorder(),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colors.surface,
+                    border: Border.all(
+                      color: colors.accent.withValues(alpha: 0.65),
+                      width: 1.2,
+                    ),
                   ),
-                ),
-                child: ClipOval(
-                  child: Image.asset(
-                    Assets.imagesPerson,
-                    width: 32,
-                    height: 32,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Icon(
-                      Icons.person_rounded,
-                      size: 18,
-                      color: colors.textPrimary,
+                  child: ClipOval(
+                    child: Image.asset(
+                      Assets.imagesPerson,
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Icon(
+                        Icons.person_rounded,
+                        size: 18,
+                        color: colors.textPrimary,
+                      ),
                     ),
                   ),
                 ),
