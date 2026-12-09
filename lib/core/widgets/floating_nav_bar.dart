@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
 
-enum _NavTabKind { home, watchlist, market, portfolio, orders }
+enum _NavTabKind { home, watchlist, portfolio, orders }
 
 class _FloatingNavItemData {
   final String label;
@@ -35,7 +35,6 @@ class FloatingNavBar extends StatelessWidget {
   static const List<_FloatingNavItemData> _items = [
     _FloatingNavItemData(label: 'Home', kind: _NavTabKind.home),
     _FloatingNavItemData(label: 'Watchlist', kind: _NavTabKind.watchlist),
-    _FloatingNavItemData(label: 'Market', kind: _NavTabKind.market),
     _FloatingNavItemData(label: 'Portfolio', kind: _NavTabKind.portfolio),
     _FloatingNavItemData(label: 'Orders', kind: _NavTabKind.orders),
   ];
@@ -276,8 +275,6 @@ class _NavTabIconPainter extends CustomPainter {
         _paintHome(canvas, size, fillPaint, strokePaint, glowPaint);
       case _NavTabKind.watchlist:
         _paintWatchlist(canvas, size, fillPaint, strokePaint, glowPaint);
-      case _NavTabKind.market:
-        _paintMarket(canvas, size, fillPaint, glowPaint);
       case _NavTabKind.portfolio:
         _paintPortfolio(canvas, size, fillPaint, strokePaint, glowPaint);
       case _NavTabKind.orders:
@@ -369,35 +366,6 @@ class _NavTabIconPainter extends CustomPainter {
       canvas.drawPath(path, fillPaint);
     } else {
       canvas.drawPath(path, strokePaint);
-    }
-  }
-
-  void _paintMarket(
-    Canvas canvas,
-    Size size,
-    Paint fillPaint,
-    Paint glowPaint,
-  ) {
-    const factors = [0.36, 0.66, 0.96];
-    final barWidth = size.width * 0.11;
-    final gap = size.width * 0.17;
-    final totalWidth = barWidth * 3 + gap * 2;
-    final startX = (size.width - totalWidth) / 2;
-    final bottom = size.height * 0.86;
-    final maxHeight = size.height * 0.72;
-
-    for (var i = 0; i < factors.length; i++) {
-      final barHeight = maxHeight * factors[i];
-      final left = startX + i * (barWidth + gap);
-      final top = bottom - barHeight;
-      final rRect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(left, top, barWidth, barHeight),
-        Radius.circular(barWidth / 2),
-      );
-      if (isSelected) {
-        canvas.drawRRect(rRect, glowPaint);
-      }
-      canvas.drawRRect(rRect, fillPaint);
     }
   }
 

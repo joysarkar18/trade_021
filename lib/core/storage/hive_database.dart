@@ -20,7 +20,6 @@ class HiveDatabase {
   static const Set<String> _validAuthenticatedRoutes = {
     Routes.home,
     Routes.watchlist,
-    Routes.market,
     Routes.portfolio,
     Routes.orders,
   };

@@ -6,7 +6,6 @@ import 'package:trade_021/core/widgets/main_nav_shell.dart';
 import 'package:trade_021/features/auth/presentation/pages/login_page.dart';
 import 'package:trade_021/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:trade_021/features/home/presentation/pages/home_page.dart';
-import 'package:trade_021/features/market/presentation/pages/market_page.dart';
 import 'package:trade_021/features/orders/presentation/pages/orders_page.dart';
 import 'package:trade_021/features/portfolio/presentation/pages/portfolio_page.dart';
 import 'package:trade_021/features/watchlist/presentation/pages/watchlist_page.dart';
@@ -66,15 +65,6 @@ GoRouter createAppRouter({
               name: Names.watchlist,
               path: Routes.watchlist,
               builder: (context, state) => const WatchlistPage(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              name: Names.market,
-              path: Routes.market,
-              builder: (context, state) => const MarketPage(),
             ),
           ],
         ),

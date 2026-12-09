@@ -161,10 +161,7 @@ class _WatchlistIconButton extends StatelessWidget {
   final bool isBookmarked;
   final VoidCallback? onTap;
 
-  const _WatchlistIconButton({
-    required this.isBookmarked,
-    required this.onTap,
-  });
+  const _WatchlistIconButton({required this.isBookmarked, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

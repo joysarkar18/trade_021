@@ -1,7 +1,6 @@
 abstract class Routes {
   static const orders = _Paths.orders;
   static const portfolio = _Paths.portfolio;
-  static const market = _Paths.market;
   static const watchlist = _Paths.watchlist;
   static const login = _Paths.login;
   static const signUp = _Paths.signUp;
@@ -12,7 +11,6 @@ abstract class Routes {
 abstract class _Paths {
   static const orders = '/orders';
   static const portfolio = '/portfolio';
-  static const market = '/market';
   static const watchlist = '/watchlist';
   static const login = '/login';
   static const signUp = '/signup';
@@ -23,7 +21,6 @@ abstract class _Paths {
 abstract class _Names {
   static const orders = 'orders';
   static const portfolio = 'portfolio';
-  static const market = 'market';
   static const watchlist = 'watchlist';
   static const login = 'login';
   static const signUp = 'signup';
@@ -34,7 +31,6 @@ abstract class _Names {
 abstract class Names {
   static const orders = _Names.orders;
   static const portfolio = _Names.portfolio;
-  static const market = _Names.market;
   static const watchlist = _Names.watchlist;
   static const login = _Names.login;
   static const signUp = _Names.signUp;

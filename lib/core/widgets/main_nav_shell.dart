@@ -5,7 +5,7 @@ import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/routes/app_routes.dart';
 import 'floating_nav_bar.dart';
 
-/// Main authenticated shell hosting the 5 primary tabs and floating bottom navbar.
+/// Main authenticated shell hosting the 4 primary tabs and floating bottom navbar.
 class MainNavShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
@@ -17,7 +17,6 @@ class MainNavShell extends StatelessWidget {
   static const List<String> _branchRoutes = [
     Routes.home,
     Routes.watchlist,
-    Routes.market,
     Routes.portfolio,
     Routes.orders,
   ];
