@@ -1,115 +1,145 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Application Colors palette with light (bright) and dark theme divisions.
+/// Centralized application color palette with light and dark theme extensions.
 class AppColors {
   AppColors._();
 
   // ==========================================
-  // Brand & Accent Colors (Common)
+  // Brand & Gold Accent Palette
   // ==========================================
-  static Color get primary => const Color(0xFF2563EB); // Royal Blue
-  static Color get primaryLight => const Color(0xFF60A5FA);
-  static Color get primaryDark => const Color(0xFF1D4ED8);
-  static Color get secondary => const Color(0xFF7C3AED); // Purple
-  static Color get secondaryLight => const Color(0xFFA78BFA);
-  static Color get secondaryDark => const Color(0xFF5B21B6);
-  static Color get accent => const Color(0xFF06B6D4); // Cyan
+  static const Color goldBright = Color(0xFFF9DC7A);
+  static const Color goldLight = Color(0xFFF3C95B);
+  static const Color gold = Color(0xFFE5B43B);
+  static const Color goldDark = Color(0xFFC98F1E);
+  static const Color goldDeep = Color(0xFF9C6B10);
+
+  /// Richer gold tone for text/links on light backgrounds to preserve contrast.
+  static const Color goldAccessibleLight = Color(0xFFB57C0E);
 
   // ==========================================
   // Semantic Colors
   // ==========================================
-  static Color get success => const Color(0xFF10B981);
-  static Color get successLight => const Color(0xFFD1FAE5);
-  static Color get warning => const Color(0xFFF59E0B);
-  static Color get warningLight => const Color(0xFFFEF3C7);
-  static Color get error => const Color(0xFFEF4444);
-  static Color get errorLight => const Color(0xFFFEE2E2);
-  static Color get info => const Color(0xFF3B82F6);
-  static Color get infoLight => const Color(0xFFDBEAFE);
+  static const Color success = Color(0xFF10B981);
+  static const Color successLight = Color(0xFFD1FAE5);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color warningLight = Color(0xFFFEF3C7);
+  static const Color error = Color(0xFFEF4444);
+  static const Color errorLight = Color(0xFFFEE2E2);
+  static const Color info = Color(0xFF3B82F6);
+  static const Color infoLight = Color(0xFFDBEAFE);
 
   // ==========================================
   // Neutral Colors
   // ==========================================
-  static Color get white => const Color(0xFFFFFFFF);
-  static Color get black => const Color(0xFF000000);
-  static Color get transparent => const Color(0x00000000);
-  static Color get grey50 => const Color(0xFFF9FAFB);
-  static Color get grey100 => const Color(0xFFF3F4F6);
-  static Color get grey200 => const Color(0xFFE5E7EB);
-  static Color get grey300 => const Color(0xFFD1D5DB);
-  static Color get grey400 => const Color(0xFF9CA3AF);
-  static Color get grey500 => const Color(0xFF6B7280);
-  static Color get grey600 => const Color(0xFF4B5563);
-  static Color get grey700 => const Color(0xFF374151);
-  static Color get grey800 => const Color(0xFF1F2937);
-  static Color get grey900 => const Color(0xFF111827);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color black = Color(0xFF000000);
+  static const Color transparent = Color(0x00000000);
+  static const Color grey50 = Color(0xFFFAFAFC);
+  static const Color grey100 = Color(0xFFF4F4F6);
+  static const Color grey200 = Color(0xFFE4E4E7);
+  static const Color grey300 = Color(0xFFD4D4D8);
+  static const Color grey400 = Color(0xFFA1A1AA);
+  static const Color grey500 = Color(0xFF71717A);
+  static const Color grey600 = Color(0xFF52525B);
+  static const Color grey700 = Color(0xFF2C2C32);
+  static const Color grey800 = Color(0xFF18181B);
+  static const Color grey900 = Color(0xFF0A0A0C);
 
   // ==========================================
-  // Bright / Light Theme Colors
+  // Light Theme Palette
   // ==========================================
-  static Color get lightBackground => const Color(0xFFF8FAFC);
-  static Color get lightSurface => const Color(0xFFFFFFFF);
-  static Color get lightCard => const Color(0xFFFFFFFF);
-  static Color get lightTextPrimary => const Color(0xFF0F172A);
-  static Color get lightTextSecondary => const Color(0xFF64748B);
-  static Color get lightTextDisabled => const Color(0xFF94A3B8);
-  static Color get lightBorder => const Color(0xFFE2E8F0);
-  static Color get lightDivider => const Color(0xFFE2E8F0);
-  static Color get lightIcon => const Color(0xFF334155);
-  static Color get lightAppBar => const Color(0xFFFFFFFF);
-
-  // ==========================================
-  // Dark Theme Colors
-  // ==========================================
-  static Color get darkBackground => const Color(0xFF0F172A);
-  static Color get darkSurface => const Color(0xFF1E293B);
-  static Color get darkCard => const Color(0xFF1E293B);
-  static Color get darkTextPrimary => const Color(0xFFF8FAFC);
-  static Color get darkTextSecondary => const Color(0xFF94A3B8);
-  static Color get darkTextDisabled => const Color(0xFF64748B);
-  static Color get darkBorder => const Color(0xFF334155);
-  static Color get darkDivider => const Color(0xFF334155);
-  static Color get darkIcon => const Color(0xFF94A3B8);
-  static Color get darkAppBar => const Color(0xFF1E293B);
-
-  // ==========================================
-  // Divided Theme Accessors
-  // ==========================================
-  static final AppThemeColors light = AppThemeColors(
-    background: lightBackground,
-    surface: lightSurface,
-    card: lightCard,
-    textPrimary: lightTextPrimary,
-    textSecondary: lightTextSecondary,
-    textDisabled: lightTextDisabled,
-    border: lightBorder,
-    divider: lightDivider,
-    icon: lightIcon,
-    appBar: lightAppBar,
+  static const AppThemeColors light = AppThemeColors(
+    background: Color(0xFFFFFFFF),
+    surface: Color(0xFFFAFAFC),
+    card: Color(0xFFFFFFFF),
+    inputFill: Color(0xFFF4F4F6),
+    inputBorder: Color(0xFFE4E4E7),
+    inputFocusedBorder: goldDark,
+    textPrimary: Color(0xFF111114),
+    textSecondary: Color(0xFF52525B),
+    textDisabled: Color(0xFFA1A1AA),
+    accent: goldDark,
+    accentText: goldAccessibleLight,
+    buttonGradientStart: goldBright,
+    buttonGradientMiddle: gold,
+    buttonGradientEnd: goldDark,
+    buttonText: Color(0xFF111114),
+    logoGradientTop: goldLight,
+    logoGradientBottom: goldDark,
+    waveStroke: Color(0xFFD99F26),
+    waveFillStart: Color(0x2EE5B43B),
+    waveFillEnd: Color(0x00E5B43B),
+    navBarBackground: Color(0xFFFFFFFF),
+    navBarBorder: Color(0xFFE4E4E7),
+    navBarActiveItem: goldAccessibleLight,
+    navBarInactiveItem: Color(0xFF52525B),
+    border: Color(0xFFE4E4E7),
+    divider: Color(0xFFE4E4E7),
+    icon: Color(0xFF71717A),
+    appBar: Color(0xFFFFFFFF),
   );
 
-  static final AppThemeColors dark = AppThemeColors(
-    background: darkBackground,
-    surface: darkSurface,
-    card: darkCard,
-    textPrimary: darkTextPrimary,
-    textSecondary: darkTextSecondary,
-    textDisabled: darkTextDisabled,
-    border: darkBorder,
-    divider: darkDivider,
-    icon: darkIcon,
-    appBar: darkAppBar,
+  // ==========================================
+  // Dark Theme Palette
+  // ==========================================
+  static const AppThemeColors dark = AppThemeColors(
+    background: Color(0xFF09090B),
+    surface: Color(0xFF141417),
+    card: Color(0xFF161619),
+    inputFill: Color(0xFF161619),
+    inputBorder: Color(0xFF2A2A30),
+    inputFocusedBorder: gold,
+    textPrimary: Color(0xFFFFFFFF),
+    textSecondary: Color(0xFFA1A1AA),
+    textDisabled: Color(0xFF71717A),
+    accent: gold,
+    accentText: goldLight,
+    buttonGradientStart: goldBright,
+    buttonGradientMiddle: gold,
+    buttonGradientEnd: goldDark,
+    buttonText: Color(0xFF111114),
+    logoGradientTop: goldBright,
+    logoGradientBottom: goldDeep,
+    waveStroke: goldLight,
+    waveFillStart: Color(0x38D69B24),
+    waveFillEnd: Color(0x0009090B),
+    navBarBackground: Color(0xFF131210),
+    navBarBorder: Color(0xFF2B2822),
+    navBarActiveItem: Color(0xFFF6C43B),
+    navBarInactiveItem: Color(0xFFEDEDEF),
+    border: Color(0xFF2A2A30),
+    divider: Color(0xFF27272A),
+    icon: Color(0xFFA1A1AA),
+    appBar: Color(0xFF141417),
   );
 }
 
-/// Theme-specific color mapping for light and dark modes.
-class AppThemeColors {
+/// Theme-specific color tokens exposed as a [ThemeExtension].
+class AppThemeColors extends ThemeExtension<AppThemeColors> {
   final Color background;
   final Color surface;
   final Color card;
+  final Color inputFill;
+  final Color inputBorder;
+  final Color inputFocusedBorder;
   final Color textPrimary;
   final Color textSecondary;
   final Color textDisabled;
+  final Color accent;
+  final Color accentText;
+  final Color buttonGradientStart;
+  final Color buttonGradientMiddle;
+  final Color buttonGradientEnd;
+  final Color buttonText;
+  final Color logoGradientTop;
+  final Color logoGradientBottom;
+  final Color waveStroke;
+  final Color waveFillStart;
+  final Color waveFillEnd;
+  final Color navBarBackground;
+  final Color navBarBorder;
+  final Color navBarActiveItem;
+  final Color navBarInactiveItem;
   final Color border;
   final Color divider;
   final Color icon;
@@ -119,12 +149,139 @@ class AppThemeColors {
     required this.background,
     required this.surface,
     required this.card,
+    required this.inputFill,
+    required this.inputBorder,
+    required this.inputFocusedBorder,
     required this.textPrimary,
     required this.textSecondary,
     required this.textDisabled,
+    required this.accent,
+    required this.accentText,
+    required this.buttonGradientStart,
+    required this.buttonGradientMiddle,
+    required this.buttonGradientEnd,
+    required this.buttonText,
+    required this.logoGradientTop,
+    required this.logoGradientBottom,
+    required this.waveStroke,
+    required this.waveFillStart,
+    required this.waveFillEnd,
+    required this.navBarBackground,
+    required this.navBarBorder,
+    required this.navBarActiveItem,
+    required this.navBarInactiveItem,
     required this.border,
     required this.divider,
     required this.icon,
     required this.appBar,
   });
+
+  @override
+  AppThemeColors copyWith({
+    Color? background,
+    Color? surface,
+    Color? card,
+    Color? inputFill,
+    Color? inputBorder,
+    Color? inputFocusedBorder,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textDisabled,
+    Color? accent,
+    Color? accentText,
+    Color? buttonGradientStart,
+    Color? buttonGradientMiddle,
+    Color? buttonGradientEnd,
+    Color? buttonText,
+    Color? logoGradientTop,
+    Color? logoGradientBottom,
+    Color? waveStroke,
+    Color? waveFillStart,
+    Color? waveFillEnd,
+    Color? navBarBackground,
+    Color? navBarBorder,
+    Color? navBarActiveItem,
+    Color? navBarInactiveItem,
+    Color? border,
+    Color? divider,
+    Color? icon,
+    Color? appBar,
+  }) {
+    return AppThemeColors(
+      background: background ?? this.background,
+      surface: surface ?? this.surface,
+      card: card ?? this.card,
+      inputFill: inputFill ?? this.inputFill,
+      inputBorder: inputBorder ?? this.inputBorder,
+      inputFocusedBorder: inputFocusedBorder ?? this.inputFocusedBorder,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      textDisabled: textDisabled ?? this.textDisabled,
+      accent: accent ?? this.accent,
+      accentText: accentText ?? this.accentText,
+      buttonGradientStart: buttonGradientStart ?? this.buttonGradientStart,
+      buttonGradientMiddle: buttonGradientMiddle ?? this.buttonGradientMiddle,
+      buttonGradientEnd: buttonGradientEnd ?? this.buttonGradientEnd,
+      buttonText: buttonText ?? this.buttonText,
+      logoGradientTop: logoGradientTop ?? this.logoGradientTop,
+      logoGradientBottom: logoGradientBottom ?? this.logoGradientBottom,
+      waveStroke: waveStroke ?? this.waveStroke,
+      waveFillStart: waveFillStart ?? this.waveFillStart,
+      waveFillEnd: waveFillEnd ?? this.waveFillEnd,
+      navBarBackground: navBarBackground ?? this.navBarBackground,
+      navBarBorder: navBarBorder ?? this.navBarBorder,
+      navBarActiveItem: navBarActiveItem ?? this.navBarActiveItem,
+      navBarInactiveItem: navBarInactiveItem ?? this.navBarInactiveItem,
+      border: border ?? this.border,
+      divider: divider ?? this.divider,
+      icon: icon ?? this.icon,
+      appBar: appBar ?? this.appBar,
+    );
+  }
+
+  @override
+  AppThemeColors lerp(ThemeExtension<AppThemeColors>? other, double t) {
+    if (other is! AppThemeColors) return this;
+    return AppThemeColors(
+      background: Color.lerp(background, other.background, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      card: Color.lerp(card, other.card, t)!,
+      inputFill: Color.lerp(inputFill, other.inputFill, t)!,
+      inputBorder: Color.lerp(inputBorder, other.inputBorder, t)!,
+      inputFocusedBorder: Color.lerp(inputFocusedBorder, other.inputFocusedBorder, t)!,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      textDisabled: Color.lerp(textDisabled, other.textDisabled, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      accentText: Color.lerp(accentText, other.accentText, t)!,
+      buttonGradientStart: Color.lerp(buttonGradientStart, other.buttonGradientStart, t)!,
+      buttonGradientMiddle: Color.lerp(buttonGradientMiddle, other.buttonGradientMiddle, t)!,
+      buttonGradientEnd: Color.lerp(buttonGradientEnd, other.buttonGradientEnd, t)!,
+      buttonText: Color.lerp(buttonText, other.buttonText, t)!,
+      logoGradientTop: Color.lerp(logoGradientTop, other.logoGradientTop, t)!,
+      logoGradientBottom: Color.lerp(logoGradientBottom, other.logoGradientBottom, t)!,
+      waveStroke: Color.lerp(waveStroke, other.waveStroke, t)!,
+      waveFillStart: Color.lerp(waveFillStart, other.waveFillStart, t)!,
+      waveFillEnd: Color.lerp(waveFillEnd, other.waveFillEnd, t)!,
+      navBarBackground: Color.lerp(navBarBackground, other.navBarBackground, t)!,
+      navBarBorder: Color.lerp(navBarBorder, other.navBarBorder, t)!,
+      navBarActiveItem: Color.lerp(navBarActiveItem, other.navBarActiveItem, t)!,
+      navBarInactiveItem: Color.lerp(navBarInactiveItem, other.navBarInactiveItem, t)!,
+      border: Color.lerp(border, other.border, t)!,
+      divider: Color.lerp(divider, other.divider, t)!,
+      icon: Color.lerp(icon, other.icon, t)!,
+      appBar: Color.lerp(appBar, other.appBar, t)!,
+    );
+  }
+}
+
+/// Convenience accessor for [AppThemeColors] from [BuildContext].
+extension AppColorsContextExtension on BuildContext {
+  AppThemeColors get colors {
+    final ext = Theme.of(this).extension<AppThemeColors>();
+    if (ext != null) return ext;
+    return Theme.of(this).brightness == Brightness.dark
+        ? AppColors.dark
+        : AppColors.light;
+  }
 }

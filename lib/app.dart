@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/constants/app_constants.dart';
 import 'core/themes/app_theme.dart';
 import 'routes/app_pages.dart';
 
@@ -15,7 +16,8 @@ class MyApp extends StatelessWidget {
     ];
 
     final app = MaterialApp.router(
-      title: 'Flutter App',
+      title: AppConstants.appName,
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,

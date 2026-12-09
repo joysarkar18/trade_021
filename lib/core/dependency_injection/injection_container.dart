@@ -1,3 +1,25 @@
+import 'package:trade_021/features/orders/data/datasources/orders_datasource.dart';
+import 'package:trade_021/features/orders/data/repositories/orders_repository_impl.dart';
+import 'package:trade_021/features/orders/domain/repositories/orders_repository.dart';
+import 'package:trade_021/features/orders/domain/usecases/get_orders.dart';
+import 'package:trade_021/features/orders/presentation/bloc/orders_bloc.dart';
+import 'package:trade_021/features/portfolio/data/datasources/portfolio_datasource.dart';
+import 'package:trade_021/features/portfolio/data/repositories/portfolio_repository_impl.dart';
+import 'package:trade_021/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:trade_021/features/portfolio/domain/usecases/get_portfolio.dart';
+import 'package:trade_021/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:trade_021/features/market/data/datasources/market_datasource.dart';
+import 'package:trade_021/features/market/data/repositories/market_repository_impl.dart';
+import 'package:trade_021/features/market/domain/repositories/market_repository.dart';
+import 'package:trade_021/features/market/domain/usecases/get_market.dart';
+import 'package:trade_021/features/market/presentation/bloc/market_bloc.dart';
+import 'package:trade_021/features/watchlist/data/datasources/watchlist_datasource.dart';
+import 'package:trade_021/features/watchlist/data/repositories/watchlist_repository_impl.dart';
+import 'package:trade_021/features/watchlist/domain/repositories/watchlist_repository.dart';
+import 'package:trade_021/features/watchlist/domain/usecases/get_watchlist.dart';
+import 'package:trade_021/features/watchlist/presentation/bloc/watchlist_bloc.dart';
+import 'package:trade_021/features/auth/presentation/bloc/login_cubit.dart';
+import 'package:trade_021/features/auth/presentation/bloc/sign_up_cubit.dart';
 import 'package:trade_021/features/home/data/datasources/home_datasource.dart';
 import 'package:trade_021/features/home/data/repositories/home_repository_impl.dart';
 import 'package:trade_021/features/home/domain/repositories/home_repository.dart';
@@ -29,16 +51,64 @@ Future<void> init() async {
   sl.registerLazySingleton<ApiClient>(() => ApiClient(dio: sl()));
   
   // Register blocs
+  // Orders
+  sl.registerFactory(() => OrdersBloc(getOrders: sl()));
+
+  // Portfolio
+  sl.registerFactory(() => PortfolioBloc(getPortfolio: sl()));
+
+  // Market
+  sl.registerFactory(() => MarketBloc(getMarket: sl()));
+
+  // Watchlist
+  sl.registerFactory(() => WatchlistBloc(getWatchlist: sl()));
+
+  // Auth
+  sl.registerFactory(() => LoginCubit());
+  sl.registerFactory(() => SignUpCubit());
+
   // Home
   sl.registerFactory(() => HomeBloc(getHome: sl()));
 
   
   // Register use cases
+  // Orders
+  sl.registerLazySingleton(() => GetOrders(sl()));
+
+  // Portfolio
+  sl.registerLazySingleton(() => GetPortfolio(sl()));
+
+  // Market
+  sl.registerLazySingleton(() => GetMarket(sl()));
+
+  // Watchlist
+  sl.registerLazySingleton(() => GetWatchlist(sl()));
+
   // Home
   sl.registerLazySingleton(() => GetHome(sl()));
 
   
   // Register repositories
+  // Orders
+  sl.registerLazySingleton<OrdersRepository>(
+    () => OrdersRepositoryImpl(sl()),
+  );
+
+  // Portfolio
+  sl.registerLazySingleton<PortfolioRepository>(
+    () => PortfolioRepositoryImpl(sl()),
+  );
+
+  // Market
+  sl.registerLazySingleton<MarketRepository>(
+    () => MarketRepositoryImpl(sl()),
+  );
+
+  // Watchlist
+  sl.registerLazySingleton<WatchlistRepository>(
+    () => WatchlistRepositoryImpl(sl()),
+  );
+
   // Home
   sl.registerLazySingleton<HomeRepository>(
     () => HomeRepositoryImpl(sl()),
@@ -46,6 +116,26 @@ Future<void> init() async {
 
   
   // Register data sources
+  // Orders
+  sl.registerLazySingleton<OrdersDatasource>(
+    () => OrdersDatasourceImpl(client: sl()),
+  );
+
+  // Portfolio
+  sl.registerLazySingleton<PortfolioDatasource>(
+    () => PortfolioDatasourceImpl(client: sl()),
+  );
+
+  // Market
+  sl.registerLazySingleton<MarketDatasource>(
+    () => MarketDatasourceImpl(client: sl()),
+  );
+
+  // Watchlist
+  sl.registerLazySingleton<WatchlistDatasource>(
+    () => WatchlistDatasourceImpl(client: sl()),
+  );
+
   // Home
   sl.registerLazySingleton<HomeDatasource>(
     () => HomeDatasourceImpl(client: sl()),
