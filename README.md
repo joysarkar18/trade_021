@@ -43,7 +43,7 @@ flutter test
 
 ## Android APK
 
-- **Download APK:** [Download 021 Trade APK](https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases/latest/download/app-release.apk) *(replace with your hosted GitHub Release or Drive link before submitting)*
+- **Download APK:** [Download 021 Trade APK](https://drive.google.com/file/d/1i56A9n05kpGnRyNPiZr7LbNmkLgU1AJb/view?usp=sharing)
 - **Build locally:**
 
 ```bash
