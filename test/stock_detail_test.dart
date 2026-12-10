@@ -10,6 +10,7 @@ import 'package:trade_021/core/dependency_injection/injection_container.dart' as
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/market_data/market_data_service.dart';
 import 'package:trade_021/core/themes/app_theme.dart';
+import 'package:trade_021/core/trading/order_confirmation_page.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
 import 'package:trade_021/features/stock_detail/domain/entities/stock_candle.dart';
 import 'package:trade_021/features/stock_detail/presentation/pages/stock_detail_page.dart';
@@ -113,6 +114,18 @@ void main() {
         );
       }
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 850));
+
+      // Animated OrderConfirmationPage is shown after order execution.
+      expect(find.byType(OrderConfirmationPage), findsOneWidget);
+      expect(find.text('Order Executed'), findsOneWidget);
+      expect(find.text('Buy Order Confirmed'), findsOneWidget);
+      expect(find.text('View Portfolio'), findsOneWidget);
+      expect(find.text('View Orders'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('order_confirmation_done_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(di.sl<TradingRepository>().state.value.heldQuantity('TCS'), 1);
       expect(find.text('1 Shares'), findsOneWidget);

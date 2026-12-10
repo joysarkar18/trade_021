@@ -22,7 +22,6 @@ import 'package:trade_021/features/stock_detail/presentation/widgets/stock_detai
 import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
 import 'package:trade_021/features/watchlist/domain/repositories/watchlist_repository.dart';
 import 'package:trade_021/features/watchlist/presentation/widgets/watchlist_save_sheet.dart';
-import 'package:trade_021/routes/app_routes.dart';
 import 'package:trade_021/shared/widgets/stock_logo.dart';
 
 /// Chart-first instrument detail screen with pinch-to-zoom candlesticks,
@@ -73,39 +72,13 @@ class _StockDetailView extends StatelessWidget {
     final marketData = sl<MarketDataRepository>();
     final tradingRepository = sl<TradingRepository>();
 
-    final order = await OrderTicketSheet.show(
+    await OrderTicketSheet.show(
       context,
       instrument: instrument,
       marketData: marketData,
       tradingRepository: tradingRepository,
       initialSide: side,
     );
-
-    if (!context.mounted || order == null) return;
-    final sideLabel = order.side == OrderSide.buy ? 'Bought' : 'Sold';
-    final router = GoRouter.maybeOf(context);
-    final colors = context.colors;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '$sideLabel ${order.quantity} ${order.symbol} @ ${MoneyFormatter.formatPaise(order.executionPricePaise)}',
-          ),
-          action: router == null
-              ? null
-              : SnackBarAction(
-                  label: 'View Portfolio',
-                  textColor: colors.accentText,
-                  onPressed: () {
-                    if (router.canPop()) {
-                      router.pop();
-                    }
-                    router.goNamed(Names.portfolio);
-                  },
-                ),
-        ),
-      );
   }
 
   @override

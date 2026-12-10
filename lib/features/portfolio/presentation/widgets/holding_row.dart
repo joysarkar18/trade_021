@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
@@ -11,11 +9,9 @@ import 'package:trade_021/core/trading/trading_repository.dart';
 import 'package:trade_021/features/portfolio/domain/services/portfolio_calculator.dart';
 import 'package:trade_021/shared/widgets/stock_logo.dart';
 
-/// Per-holding row subscribing exclusively to `marketData.maybeQuoteFor(symbol)`.
-///
-/// Updates LTP, Current Value, and P&L in place without rebuilding sibling
-/// rows, and flashes only the live price/P&L numbers on tick changes.
-class HoldingRow extends StatefulWidget {
+/// Per-holding row subscribing exclusively to `marketData.maybeQuoteFor(symbol)`
+/// so LTP, Current Value, and P&L update in place without rebuilding sibling rows.
+class HoldingRow extends StatelessWidget {
   final HoldingPosition holding;
   final InstrumentDefinition? instrument;
   final MarketDataRepository marketData;
@@ -30,38 +26,9 @@ class HoldingRow extends StatefulWidget {
   });
 
   @override
-  State<HoldingRow> createState() => _HoldingRowState();
-}
-
-class _HoldingRowState extends State<HoldingRow> {
-  int? _lastDisplayedPricePaise;
-  Color? _flashTint;
-  Timer? _flashTimer;
-
-  @override
-  void dispose() {
-    _flashTimer?.cancel();
-    super.dispose();
-  }
-
-  void _checkFlash(int nextPricePaise, AppThemeColors colors) {
-    final prev = _lastDisplayedPricePaise;
-    _lastDisplayedPricePaise = nextPricePaise;
-    if (prev == null || prev == nextPricePaise) return;
-
-    _flashTint = nextPricePaise > prev ? colors.positive : colors.negative;
-    _flashTimer?.cancel();
-    _flashTimer = Timer(const Duration(milliseconds: 220), () {
-      if (mounted) {
-        setState(() => _flashTint = null);
-      }
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final quoteListenable = widget.marketData.maybeQuoteFor(widget.holding.symbol);
+    final quoteListenable = marketData.maybeQuoteFor(holding.symbol);
 
     final leading = Row(
       mainAxisSize: MainAxisSize.min,
@@ -76,7 +43,7 @@ class _HoldingRowState extends State<HoldingRow> {
                 children: [
                   Flexible(
                     child: Text(
-                      widget.holding.symbol,
+                      holding.symbol,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.titleMedium.copyWith(
@@ -89,7 +56,7 @@ class _HoldingRowState extends State<HoldingRow> {
               ),
               const SizedBox(height: 1),
               Text(
-                widget.instrument?.displayName ?? widget.holding.symbol,
+                instrument?.displayName ?? holding.symbol,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.bodySmall.copyWith(
@@ -106,7 +73,7 @@ class _HoldingRowState extends State<HoldingRow> {
     return Material(
       color: AppColors.transparent,
       child: InkWell(
-        onTap: widget.onTap,
+        onTap: onTap,
         borderRadius: BorderRadius.circular(15),
         child: Container(
           constraints: const BoxConstraints(minHeight: 74),
@@ -120,13 +87,12 @@ class _HoldingRowState extends State<HoldingRow> {
               ? _buildMetricsContent(
                   context,
                   leading: leading,
-                  ltpPaise: widget.holding.averageCostPaise,
+                  ltpPaise: holding.averageCostPaise,
                   hasLiveQuote: false,
                 )
               : ValueListenableBuilder<StockQuote>(
                   valueListenable: quoteListenable,
                   builder: (context, quote, _) {
-                    _checkFlash(quote.lastPricePaise, colors);
                     return _buildMetricsContent(
                       context,
                       leading: leading,
@@ -141,13 +107,13 @@ class _HoldingRowState extends State<HoldingRow> {
   }
 
   Widget _buildLogo(AppThemeColors colors) {
-    final inst = widget.instrument;
+    final inst = instrument;
     if (inst != null) {
       return StockLogo(instrument: inst, size: 36);
     }
-    final shortLabel = widget.holding.symbol.length >= 2
-        ? widget.holding.symbol.substring(0, 2)
-        : widget.holding.symbol;
+    final shortLabel = holding.symbol.length >= 2
+        ? holding.symbol.substring(0, 2)
+        : holding.symbol;
     return Container(
       width: 36,
       height: 36,
@@ -175,7 +141,7 @@ class _HoldingRowState extends State<HoldingRow> {
   }) {
     final colors = context.colors;
     final view = PortfolioCalculator.computeHolding(
-      holding: widget.holding,
+      holding: holding,
       ltpPaise: ltpPaise,
       hasLiveQuote: hasLiveQuote,
     );
@@ -190,20 +156,11 @@ class _HoldingRowState extends State<HoldingRow> {
           children: [
             Expanded(child: leading),
             const SizedBox(width: 8),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: _flashTint?.withValues(alpha: 0.14) ??
-                    AppColors.transparent,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                MoneyFormatter.formatPaise(view.currentValuePaise),
-                style: AppTypography.numericMedium.copyWith(
-                  fontSize: 13.5,
-                  color: colors.textPrimary,
-                ),
+            Text(
+              MoneyFormatter.formatPaise(view.currentValuePaise),
+              style: AppTypography.numericMedium.copyWith(
+                fontSize: 13.5,
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(width: 2),

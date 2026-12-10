@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trade_021/core/dependency_injection/injection_container.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
-import 'package:trade_021/core/money/money_formatter.dart';
 import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
@@ -71,17 +70,6 @@ class PortfolioView extends StatelessWidget {
 
     if (!context.mounted || order == null) return;
     context.read<PortfolioBloc>().add(const PortfolioRefreshRequested());
-
-    final sideLabel = order.side == OrderSide.buy ? 'Bought' : 'Sold';
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '$sideLabel ${order.quantity} ${order.symbol} @ ${MoneyFormatter.formatPaise(order.executionPricePaise)}',
-          ),
-        ),
-      );
   }
 
   Future<void> _openSortSheet(

@@ -673,7 +673,8 @@ class _ListControlsBar extends StatelessWidget {
                   onTap: onEditToggle,
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: isEditMode
                           ? colors.accent.withValues(alpha: 0.14)
@@ -684,30 +685,34 @@ class _ListControlsBar extends StatelessWidget {
                         width: 1,
                       ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          isEditMode
-                              ? Icons.check_rounded
-                              : Icons.edit_outlined,
-                          size: 14,
-                          color: isEditMode
-                              ? colors.accentText
-                              : colors.textSecondary,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          isEditMode ? 'Done' : 'Edit',
-                          style: AppTypography.labelSmall.copyWith(
-                            fontSize: 11.5,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            isEditMode
+                                ? Icons.check_rounded
+                                : Icons.edit_outlined,
+                            size: 14,
                             color: isEditMode
                                 ? colors.accentText
-                                : colors.textPrimary,
-                            fontWeight: AppTypography.semiBold,
+                                : colors.textSecondary,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 5),
+                          Text(
+                            isEditMode ? 'Done' : 'Edit',
+                            style: AppTypography.labelSmall.copyWith(
+                              fontSize: 11.5,
+                              color: isEditMode
+                                  ? colors.accentText
+                                  : colors.textPrimary,
+                              fontWeight: AppTypography.semiBold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

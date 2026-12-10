@@ -5,6 +5,7 @@ import 'package:trade_021/core/market_data/stock_quote.dart';
 import 'package:trade_021/core/money/money_formatter.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
+import 'package:trade_021/core/trading/order_confirmation_page.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
 
 /// Shared pre-filled Buy/Sell order ticket modal reading live quotes from
@@ -29,8 +30,9 @@ class OrderTicketSheet extends StatefulWidget {
     required MarketDataRepository marketData,
     required TradingRepository tradingRepository,
     OrderSide initialSide = OrderSide.buy,
-  }) {
-    return showModalBottomSheet<ExecutedOrder>(
+    bool showConfirmationPage = true,
+  }) async {
+    final order = await showModalBottomSheet<ExecutedOrder>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -42,6 +44,32 @@ class OrderTicketSheet extends StatefulWidget {
         initialSide: initialSide,
       ),
     );
+    if (order == null || !context.mounted || !showConfirmationPage) {
+      return order;
+    }
+
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 280),
+        reverseTransitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (_, _, _) => OrderConfirmationPage(
+          order: order,
+          instrument: instrument,
+          remainingBalancePaise:
+              tradingRepository.state.value.walletBalancePaise,
+        ),
+        transitionsBuilder: (_, animation, _, child) {
+          return FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOut,
+            ),
+            child: child,
+          );
+        },
+      ),
+    );
+    return order;
   }
 
   @override

@@ -76,24 +76,13 @@ class OrdersView extends StatelessWidget {
           ),
         );
       case OrderDetailAction.tradeAgain:
-        final executed = await OrderTicketSheet.show(
+        await OrderTicketSheet.show(
           context,
           instrument: instrument,
           marketData: sl<MarketDataRepository>(),
           tradingRepository: sl<TradingRepository>(),
           initialSide: order.side,
         );
-        if (!context.mounted || executed == null) return;
-        final sideLabel = executed.side == OrderSide.buy ? 'Bought' : 'Sold';
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                '$sideLabel ${executed.quantity} ${executed.symbol} @ ${MoneyFormatter.formatPaise(executed.executionPricePaise)}',
-              ),
-            ),
-          );
     }
   }
 
