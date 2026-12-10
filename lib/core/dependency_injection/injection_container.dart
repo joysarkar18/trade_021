@@ -19,11 +19,6 @@ import 'package:trade_021/features/portfolio/data/repositories/portfolio_reposit
 import 'package:trade_021/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:trade_021/features/portfolio/domain/usecases/get_portfolio.dart';
 import 'package:trade_021/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:trade_021/features/market/data/datasources/market_datasource.dart';
-import 'package:trade_021/features/market/data/repositories/market_repository_impl.dart';
-import 'package:trade_021/features/market/domain/repositories/market_repository.dart';
-import 'package:trade_021/features/market/domain/usecases/get_market.dart';
-import 'package:trade_021/features/market/presentation/bloc/market_bloc.dart';
 import 'package:trade_021/features/watchlist/data/datasources/watchlist_local_data_source.dart';
 import 'package:trade_021/features/watchlist/data/repositories/watchlist_repository_impl.dart';
 import 'package:trade_021/features/watchlist/domain/repositories/watchlist_repository.dart';
@@ -123,9 +118,6 @@ Future<void> init({
     ),
   );
 
-  // Market
-  sl.registerFactory(() => MarketBloc(getMarket: sl()));
-
   // Watchlist
   sl.registerFactory(
     () => WatchlistBloc(
@@ -168,9 +160,6 @@ Future<void> init({
   // Portfolio
   sl.registerLazySingleton(() => GetPortfolio(sl()));
 
-  // Market
-  sl.registerLazySingleton(() => GetMarket(sl()));
-
   // Watchlist
   sl.registerLazySingleton(() => LoadWatchlists(sl()));
   sl.registerLazySingleton(() => ResetWatchlists(sl()));
@@ -199,11 +188,6 @@ Future<void> init({
     () => PortfolioRepositoryImpl(sl()),
   );
 
-  // Market
-  sl.registerLazySingleton<MarketRepository>(
-    () => MarketRepositoryImpl(sl()),
-  );
-
   // Watchlist
   sl.registerLazySingleton<WatchlistRepository>(
     () => WatchlistRepositoryImpl(
@@ -227,11 +211,6 @@ Future<void> init({
   // Portfolio
   sl.registerLazySingleton<PortfolioDatasource>(
     () => PortfolioDatasourceImpl(client: sl()),
-  );
-
-  // Market
-  sl.registerLazySingleton<MarketDatasource>(
-    () => MarketDatasourceImpl(client: sl()),
   );
 
   // Watchlist
