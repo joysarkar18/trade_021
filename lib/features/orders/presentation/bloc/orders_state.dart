@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
 
 enum OrdersFilter {
@@ -15,6 +16,7 @@ enum OrdersLoadStatus { initial, ready }
 final class OrdersState extends Equatable {
   final OrdersLoadStatus status;
   final List<ExecutedOrder> visibleOrders;
+  final Map<String, InstrumentDefinition> instruments;
   final int totalOrdersCount;
   final int buyOrdersCount;
   final int sellOrdersCount;
@@ -25,6 +27,7 @@ final class OrdersState extends Equatable {
   const OrdersState({
     this.status = OrdersLoadStatus.initial,
     this.visibleOrders = const [],
+    this.instruments = const {},
     this.totalOrdersCount = 0,
     this.buyOrdersCount = 0,
     this.sellOrdersCount = 0,
@@ -38,6 +41,7 @@ final class OrdersState extends Equatable {
   OrdersState copyWith({
     OrdersLoadStatus? status,
     List<ExecutedOrder>? visibleOrders,
+    Map<String, InstrumentDefinition>? instruments,
     int? totalOrdersCount,
     int? buyOrdersCount,
     int? sellOrdersCount,
@@ -48,6 +52,7 @@ final class OrdersState extends Equatable {
     return OrdersState(
       status: status ?? this.status,
       visibleOrders: visibleOrders ?? this.visibleOrders,
+      instruments: instruments ?? this.instruments,
       totalOrdersCount: totalOrdersCount ?? this.totalOrdersCount,
       buyOrdersCount: buyOrdersCount ?? this.buyOrdersCount,
       sellOrdersCount: sellOrdersCount ?? this.sellOrdersCount,
@@ -59,13 +64,14 @@ final class OrdersState extends Equatable {
 
   @override
   List<Object> get props => [
-        status,
-        visibleOrders,
-        totalOrdersCount,
-        buyOrdersCount,
-        sellOrdersCount,
-        totalVolumePaise,
-        filter,
-        searchQuery,
-      ];
+    status,
+    visibleOrders,
+    instruments,
+    totalOrdersCount,
+    buyOrdersCount,
+    sellOrdersCount,
+    totalVolumePaise,
+    filter,
+    searchQuery,
+  ];
 }

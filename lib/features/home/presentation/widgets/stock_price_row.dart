@@ -5,6 +5,7 @@ import 'package:trade_021/core/market_data/stock_quote.dart';
 import 'package:trade_021/core/money/money_formatter.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
+import 'package:trade_021/shared/widgets/price_flash_container.dart';
 import 'package:trade_021/shared/widgets/stock_logo.dart';
 
 import 'stock_sparkline.dart';
@@ -139,10 +140,13 @@ class _LiveQuoteMetrics extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              MoneyFormatter.formatPaise(quote.lastPricePaise),
-              style: AppTypography.numericMedium.copyWith(
-                color: colors.textPrimary,
+            PriceFlashContainer(
+              pricePaise: quote.lastPricePaise,
+              child: Text(
+                MoneyFormatter.formatPaise(quote.lastPricePaise),
+                style: AppTypography.numericMedium.copyWith(
+                  color: colors.textPrimary,
+                ),
               ),
             ),
             const SizedBox(height: 2),

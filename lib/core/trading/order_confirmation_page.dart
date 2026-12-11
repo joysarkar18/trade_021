@@ -1,10 +1,10 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:trade_021/core/dependency_injection/injection_container.dart';
+import 'package:trade_021/core/auth/session_cubit.dart';
 import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/money/money_formatter.dart';
-import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
@@ -92,10 +92,12 @@ class _OrderConfirmationPageState extends State<OrderConfirmationPage>
 
   void _navigateToTab(String routeName) {
     final router = GoRouter.maybeOf(context);
-    if (sl.isRegistered<HiveDatabase>()) {
-      sl<HiveDatabase>().setLastRoute(
-        routeName == Names.portfolio ? Routes.portfolio : Routes.orders,
-      );
+    try {
+      context.read<SessionCubit>().saveLastRoute(
+            routeName == Names.portfolio ? Routes.portfolio : Routes.orders,
+          );
+    } catch (_) {
+      // SessionCubit may not be mounted in isolated tests.
     }
     Navigator.of(context).pop();
     if (router != null) {

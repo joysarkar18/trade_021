@@ -1,7 +1,7 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:trade_021/core/dependency_injection/injection_container.dart';
-import 'package:trade_021/core/storage/hive_database.dart';
+import 'package:trade_021/core/auth/session_cubit.dart';
 import 'package:trade_021/routes/app_routes.dart';
 import 'floating_nav_bar.dart';
 
@@ -21,11 +21,13 @@ class MainNavShell extends StatelessWidget {
     Routes.orders,
   ];
 
-  void _selectBranch(int index) {
-    if (index >= 0 &&
-        index < _branchRoutes.length &&
-        sl.isRegistered<HiveDatabase>()) {
-      sl<HiveDatabase>().setLastRoute(_branchRoutes[index]);
+  void _selectBranch(BuildContext context, int index) {
+    if (index >= 0 && index < _branchRoutes.length) {
+      try {
+        context.read<SessionCubit>().saveLastRoute(_branchRoutes[index]);
+      } catch (_) {
+        // SessionCubit may not be provided in isolated widget tests.
+      }
     }
     navigationShell.goBranch(
       index,
@@ -42,7 +44,7 @@ class MainNavShell extends StatelessWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (navigationShell.currentIndex != 0) {
-          _selectBranch(0);
+          _selectBranch(context, 0);
         }
       },
       child: Scaffold(
@@ -50,7 +52,7 @@ class MainNavShell extends StatelessWidget {
         body: navigationShell,
         bottomNavigationBar: FloatingNavBar(
           currentIndex: navigationShell.currentIndex,
-          onTap: _selectBranch,
+          onTap: (index) => _selectBranch(context, index),
         ),
       ),
     );

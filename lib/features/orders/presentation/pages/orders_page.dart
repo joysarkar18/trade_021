@@ -2,11 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trade_021/core/auth/session_cubit.dart';
 import 'package:trade_021/core/dependency_injection/injection_container.dart';
-import 'package:trade_021/core/instruments/instrument_catalog.dart';
-import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/money/money_formatter.dart';
-import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/core/trading/order_ticket_sheet.dart';
@@ -21,7 +19,7 @@ import 'package:trade_021/features/stock_detail/presentation/pages/stock_detail_
 import 'package:trade_021/routes/app_routes.dart';
 
 /// Orders tab showing executed trade history, summary volume metrics,
-/// All/Buy/Sell filters, and detailed order inspection.
+/// All/Buy/Sell filters, and detailed order inspection from [OrdersState].
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
 
@@ -38,20 +36,25 @@ class OrdersView extends StatelessWidget {
   const OrdersView({super.key});
 
   void _exploreStocks(BuildContext context) {
+    try {
+      context.read<SessionCubit>().saveLastRoute(Routes.home);
+    } catch (_) {
+      // SessionCubit may not be mounted in isolated tests.
+    }
     final shell = StatefulNavigationShell.maybeOf(context);
     if (shell != null) {
-      if (sl.isRegistered<HiveDatabase>()) {
-        sl<HiveDatabase>().setLastRoute(Routes.home);
-      }
       shell.goBranch(0);
       return;
     }
     GoRouter.maybeOf(context)?.goNamed(Names.home);
   }
 
-  Future<void> _onOrderTap(BuildContext context, ExecutedOrder order) async {
-    final catalog = sl<InstrumentCatalog>();
-    final instrument = catalog.findBySymbol(order.symbol);
+  Future<void> _onOrderTap(
+    BuildContext context,
+    OrdersState state,
+    ExecutedOrder order,
+  ) async {
+    final instrument = state.instruments[order.symbol];
 
     final action = await OrderDetailsSheet.show(
       context,
@@ -79,8 +82,6 @@ class OrdersView extends StatelessWidget {
         await OrderTicketSheet.show(
           context,
           instrument: instrument,
-          marketData: sl<MarketDataRepository>(),
-          tradingRepository: sl<TradingRepository>(),
           initialSide: order.side,
         );
     }
@@ -91,7 +92,6 @@ class OrdersView extends StatelessWidget {
     final colors = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bloc = context.read<OrdersBloc>();
-    final catalog = sl<InstrumentCatalog>();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -195,8 +195,8 @@ class OrdersView extends StatelessWidget {
                           return OrderHistoryCard(
                             key: ValueKey(order.id),
                             order: order,
-                            instrument: catalog.findBySymbol(order.symbol),
-                            onTap: () => _onOrderTap(context, order),
+                            instrument: state.instruments[order.symbol],
+                            onTap: () => _onOrderTap(context, state, order),
                           );
                         },
                       ),

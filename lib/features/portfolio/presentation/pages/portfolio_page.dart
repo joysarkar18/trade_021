@@ -2,10 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trade_021/core/auth/session_cubit.dart';
 import 'package:trade_021/core/dependency_injection/injection_container.dart';
-import 'package:trade_021/core/instruments/instrument_catalog.dart';
-import 'package:trade_021/core/market_data/market_data_repository.dart';
-import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/core/trading/order_ticket_sheet.dart';
@@ -20,7 +18,7 @@ import 'package:trade_021/features/portfolio/presentation/widgets/portfolio_summ
 import 'package:trade_021/routes/app_routes.dart';
 
 /// Portfolio tab presenting aggregate holdings summary, live sorted holding
-/// cards backed by [MarketDataRepository], and quick Buy/Sell execution.
+/// cards backed by [PortfolioBloc], and quick Buy/Sell execution.
 class PortfolioPage extends StatelessWidget {
   const PortfolioPage({super.key});
 
@@ -37,20 +35,26 @@ class PortfolioView extends StatelessWidget {
   const PortfolioView({super.key});
 
   void _exploreStocks(BuildContext context) {
+    try {
+      context.read<SessionCubit>().saveLastRoute(Routes.home);
+    } catch (_) {
+      // SessionCubit may not be mounted in isolated tests.
+    }
     final shell = StatefulNavigationShell.maybeOf(context);
     if (shell != null) {
-      if (sl.isRegistered<HiveDatabase>()) {
-        sl<HiveDatabase>().setLastRoute(Routes.home);
-      }
       shell.goBranch(0);
       return;
     }
     GoRouter.maybeOf(context)?.goNamed(Names.home);
   }
 
-  Future<void> _openOrderTicket(BuildContext context, String symbol) async {
-    final catalog = sl<InstrumentCatalog>();
-    final instrument = catalog.findBySymbol(symbol);
+  Future<void> _openOrderTicket(
+    BuildContext context,
+    PortfolioBloc bloc,
+    PortfolioState state,
+    String symbol,
+  ) async {
+    final instrument = state.instruments[symbol];
     if (instrument == null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -63,13 +67,13 @@ class PortfolioView extends StatelessWidget {
     final order = await OrderTicketSheet.show(
       context,
       instrument: instrument,
-      marketData: sl<MarketDataRepository>(),
-      tradingRepository: sl<TradingRepository>(),
+      marketData: bloc.marketData,
+      tradingRepository: bloc.tradingRepository,
       initialSide: OrderSide.buy,
     );
 
     if (!context.mounted || order == null) return;
-    context.read<PortfolioBloc>().add(const PortfolioRefreshRequested());
+    bloc.add(const PortfolioRefreshRequested());
   }
 
   Future<void> _openSortSheet(
@@ -91,9 +95,6 @@ class PortfolioView extends StatelessWidget {
     final colors = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bloc = context.read<PortfolioBloc>();
-    final tradingRepository = sl<TradingRepository>();
-    final marketData = sl<MarketDataRepository>();
-    final catalog = sl<InstrumentCatalog>();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -165,28 +166,22 @@ class PortfolioView extends StatelessWidget {
                     else
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 2, 16, 110),
-                        sliver: ValueListenableBuilder<TradingState>(
-                          valueListenable: tradingRepository.state,
-                          builder: (context, tradingState, _) {
-                            return SliverList.separated(
-                              itemCount: state.sortedSymbols.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (context, index) {
-                                final symbol = state.sortedSymbols[index];
-                                final holding = tradingState.holdings[symbol];
-                                if (holding == null) {
-                                  return const SizedBox.shrink();
-                                }
-                                return HoldingRow(
-                                  key: ValueKey(symbol),
-                                  holding: holding,
-                                  instrument: catalog.findBySymbol(symbol),
-                                  marketData: marketData,
-                                  onTap: () =>
-                                      _openOrderTicket(context, symbol),
-                                );
-                              },
+                        sliver: SliverList.separated(
+                          itemCount: state.sortedSymbols.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final symbol = state.sortedSymbols[index];
+                            final holding = state.holdings[symbol];
+                            if (holding == null) {
+                              return const SizedBox.shrink();
+                            }
+                            return HoldingRow(
+                              key: ValueKey(symbol),
+                              holding: holding,
+                              instrument: state.instruments[symbol],
+                              marketData: bloc.marketData,
+                              onTap: () =>
+                                  _openOrderTicket(context, bloc, state, symbol),
                             );
                           },
                         ),

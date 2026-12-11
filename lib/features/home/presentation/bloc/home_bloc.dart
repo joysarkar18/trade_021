@@ -1,28 +1,34 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
+import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/features/home/domain/usecases/get_home.dart';
+import 'package:trade_021/features/watchlist/domain/repositories/watchlist_repository.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
-/// Manages infrequent UI interaction state (search query & stock filter)
-/// for [HomePage], persisting the selected filter in [HiveDatabase].
+/// Manages UI interaction state (search query, stock filter, instruments, and
+/// watchlist bookmarks) for [HomePage], leaving high-frequency quote updates
+/// to per-symbol notifiers.
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final GetHome getHome;
   final InstrumentCatalog catalog;
   final MarketDataRepository marketData;
+  final WatchlistRepository? watchlistRepository;
   final HiveDatabase? hiveDatabase;
 
   HomeBloc({
     required this.getHome,
     required this.catalog,
     required this.marketData,
+    this.watchlistRepository,
     this.hiveDatabase,
   }) : super(
           _buildInitialState(
             catalog: catalog,
             marketData: marketData,
+            watchlistRepository: watchlistRepository,
             hiveDatabase: hiveDatabase,
           ),
         ) {
@@ -30,14 +36,27 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<HomeSearchQueryChanged>(_onSearchQueryChanged);
     on<HomeFilterChanged>(_onFilterChanged);
     on<HomeStateResetRequested>(_onStateResetRequested);
+    on<HomeWatchlistsSynced>(_onWatchlistsSynced);
+
+    watchlistRepository?.snapshotListenable.addListener(_onWatchlistsChanged);
+  }
+
+  void _onWatchlistsChanged() {
+    if (!isClosed) {
+      add(const HomeWatchlistsSynced());
+    }
   }
 
   static HomeState _buildInitialState({
     required InstrumentCatalog catalog,
     required MarketDataRepository marketData,
+    required WatchlistRepository? watchlistRepository,
     required HiveDatabase? hiveDatabase,
   }) {
     final savedFilter = _parseFilter(hiveDatabase?.homeFilterName);
+    final instrumentMap = <String, InstrumentDefinition>{
+      for (final inst in catalog.all) inst.symbol: inst,
+    };
     return HomeState(
       filter: savedFilter,
       visibleSymbols: _computeSymbols(
@@ -46,7 +65,19 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         query: '',
         filter: savedFilter,
       ),
+      instruments: Map<String, InstrumentDefinition>.unmodifiable(instrumentMap),
+      bookmarkedSymbols: _extractBookmarked(watchlistRepository),
     );
+  }
+
+  static Set<String> _extractBookmarked(WatchlistRepository? repo) {
+    final snapshot = repo?.snapshotListenable.value;
+    if (snapshot == null) return const <String>{};
+    final result = <String>{};
+    for (final watchlist in snapshot.watchlists) {
+      result.addAll(watchlist.symbols);
+    }
+    return Set<String>.unmodifiable(result);
   }
 
   static HomeStockFilter _parseFilter(String? name) {
@@ -65,6 +96,18 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           query: state.searchQuery,
           filter: state.filter,
         ),
+        bookmarkedSymbols: _extractBookmarked(watchlistRepository),
+      ),
+    );
+  }
+
+  void _onWatchlistsSynced(
+    HomeWatchlistsSynced event,
+    Emitter<HomeState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        bookmarkedSymbols: _extractBookmarked(watchlistRepository),
       ),
     );
   }
@@ -112,7 +155,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   ) {
     const defaultFilter = HomeStockFilter.all;
     emit(
-      HomeState(
+      state.copyWith(
         searchQuery: '',
         filter: defaultFilter,
         visibleSymbols: _computeSymbols(
@@ -121,6 +164,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           query: '',
           filter: defaultFilter,
         ),
+        bookmarkedSymbols: _extractBookmarked(watchlistRepository),
       ),
     );
   }
@@ -159,5 +203,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     }
 
     return filtered.map((e) => e.symbol).toList(growable: false);
+  }
+
+  @override
+  Future<void> close() {
+    watchlistRepository?.snapshotListenable.removeListener(_onWatchlistsChanged);
+    return super.close();
   }
 }

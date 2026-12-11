@@ -2,18 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:trade_021/core/auth/auth_session_service.dart';
+import 'package:trade_021/core/auth/session_cubit.dart';
 import 'package:trade_021/core/dependency_injection/injection_container.dart';
-import 'package:trade_021/core/instruments/instrument_catalog.dart';
-import 'package:trade_021/core/market_data/market_data_repository.dart';
-import 'package:trade_021/core/market_data/market_data_service.dart';
-import 'package:trade_021/core/storage/hive_database.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/core/themes/theme_cubit.dart';
-import 'package:trade_021/core/trading/trading_repository.dart';
-import 'package:trade_021/features/watchlist/domain/entities/watchlist.dart';
-import 'package:trade_021/features/watchlist/domain/repositories/watchlist_repository.dart';
 import 'package:trade_021/features/watchlist/presentation/widgets/watchlist_save_sheet.dart';
 import 'package:trade_021/routes/app_routes.dart';
 
@@ -110,29 +103,28 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Future<void> _openProfileActions() async {
+    final sessionCubit = context.read<SessionCubit>();
     final action = await showModalBottomSheet<ProfileSheetAction>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
-      builder: (_) => ProfileActionsSheet(
-        authSession: sl<AuthSessionService>(),
-        marketService: sl<MarketDataService>(),
-        hiveDatabase: sl<HiveDatabase>(),
+      builder: (_) => BlocProvider<SessionCubit>.value(
+        value: sessionCubit,
+        child: const ProfileActionsSheet(),
       ),
     );
     if (!mounted || action == null) return;
 
     switch (action) {
       case ProfileSheetAction.resetData:
-        await _confirmAndResetData();
+        await _confirmAndResetData(sessionCubit);
       case ProfileSheetAction.logout:
-        await sl<HiveDatabase>().setLastRoute(Routes.home);
-        await sl<AuthSessionService>().logout();
+        await sessionCubit.logout();
     }
   }
 
-  Future<void> _confirmAndResetData() async {
+  Future<void> _confirmAndResetData(SessionCubit sessionCubit) async {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       useRootNavigator: true,
@@ -141,10 +133,7 @@ class _HomeViewState extends State<HomeView> {
     );
     if (confirmed != true || !mounted) return;
 
-    await sl<HiveDatabase>().resetAppState();
-    await sl<TradingRepository>().resetToDefault();
-    await sl<WatchlistRepository>().resetToDefault();
-    sl<MarketDataService>().setTickRate(1);
+    await sessionCubit.resetAllData();
 
     if (!mounted) return;
     _searchController.clear();
@@ -164,9 +153,7 @@ class _HomeViewState extends State<HomeView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final catalog = sl<InstrumentCatalog>();
-    final marketData = sl<MarketDataRepository>();
-    final watchlistRepository = sl<WatchlistRepository>();
+    final homeBloc = context.read<HomeBloc>();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -184,9 +171,8 @@ class _HomeViewState extends State<HomeView> {
                     child: HomeHeader(
                       isSearching: _isSearching,
                       searchController: _searchController,
-                      onSearchChanged: (value) => context
-                          .read<HomeBloc>()
-                          .add(HomeSearchQueryChanged(value)),
+                      onSearchChanged: (value) =>
+                          homeBloc.add(HomeSearchQueryChanged(value)),
                       onSearchToggle: _toggleSearch,
                       onThemeToggle: () => context
                           .read<ThemeCubit>()
@@ -206,13 +192,14 @@ class _HomeViewState extends State<HomeView> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                IndexSummaryCard(marketData: marketData),
+                                IndexSummaryCard(
+                                  marketData: homeBloc.marketData,
+                                ),
                                 const SizedBox(height: 16),
                                 _TopStocksHeader(
                                   selectedFilter: state.filter,
-                                  onFilterSelected: (filter) => context
-                                      .read<HomeBloc>()
-                                      .add(HomeFilterChanged(filter)),
+                                  onFilterSelected: (filter) =>
+                                      homeBloc.add(HomeFilterChanged(filter)),
                                 ),
                                 const SizedBox(height: 10),
                               ],
@@ -227,9 +214,8 @@ class _HomeViewState extends State<HomeView> {
                                 padding: const EdgeInsets.only(bottom: 100),
                                 child: Text(
                                   'No stocks match "${state.searchQuery}"',
-                                  style: context.textStyles.bodyMedium?.copyWith(
-                                    fontSize: 13,
-                                  ),
+                                  style: context.textStyles.bodyMedium
+                                      ?.copyWith(fontSize: 13),
                                 ),
                               ),
                             ),
@@ -243,31 +229,28 @@ class _HomeViewState extends State<HomeView> {
                                   const SizedBox(height: 8),
                               itemBuilder: (context, index) {
                                 final symbol = state.visibleSymbols[index];
-                                final instrument = catalog.getBySymbol(symbol);
-                                return ValueListenableBuilder<WatchlistsSnapshot?>(
+                                final instrument = state.instruments[symbol];
+                                if (instrument == null) {
+                                  return const SizedBox.shrink();
+                                }
+                                final isBookmarked =
+                                    state.bookmarkedSymbols.contains(symbol);
+                                return StockPriceRow(
                                   key: ValueKey(symbol),
-                                  valueListenable:
-                                      watchlistRepository.snapshotListenable,
-                                  builder: (context, snapshot, _) {
-                                    final isBookmarked = snapshot?.watchlists
-                                            .any(
-                                              (w) => w.symbols.contains(symbol),
-                                            ) ??
-                                        false;
-                                    return StockPriceRow(
+                                  instrument: instrument,
+                                  marketData: homeBloc.marketData,
+                                  isBookmarked: isBookmarked,
+                                  onTap: () => context.pushNamed(
+                                    Names.stockDetail,
+                                    pathParameters: {'symbol': symbol},
+                                  ),
+                                  onBookmarkTap: () {
+                                    final repo = homeBloc.watchlistRepository;
+                                    if (repo == null) return;
+                                    WatchlistBookmarkHandler.handleTap(
+                                      context,
                                       instrument: instrument,
-                                      marketData: marketData,
-                                      isBookmarked: isBookmarked,
-                                      onTap: () => context.pushNamed(
-                                        Names.stockDetail,
-                                        pathParameters: {'symbol': symbol},
-                                      ),
-                                      onBookmarkTap: () =>
-                                          WatchlistBookmarkHandler.handleTap(
-                                        context,
-                                        instrument: instrument,
-                                        repository: watchlistRepository,
-                                      ),
+                                      repository: repo,
                                     );
                                   },
                                 );

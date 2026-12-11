@@ -5,6 +5,7 @@ import 'package:trade_021/core/market_data/stock_quote.dart';
 import 'package:trade_021/core/money/money_formatter.dart';
 import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
+import 'package:trade_021/shared/widgets/price_flash_container.dart';
 import 'package:trade_021/shared/widgets/stock_logo.dart';
 
 /// Per-symbol Watchlist row subscribing solely to [MarketDataRepository.quoteFor]
@@ -161,12 +162,18 @@ class _LiveWatchlistPriceArea extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
-            MoneyFormatter.formatPaise(quote.lastPricePaise),
-            textAlign: TextAlign.right,
-            style: AppTypography.numericMedium.copyWith(
-              fontSize: 13.5,
-              color: colors.textPrimary,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: PriceFlashContainer(
+              pricePaise: quote.lastPricePaise,
+              child: Text(
+                MoneyFormatter.formatPaise(quote.lastPricePaise),
+                textAlign: TextAlign.right,
+                style: AppTypography.numericMedium.copyWith(
+                  fontSize: 13.5,
+                  color: colors.textPrimary,
+                ),
+              ),
             ),
           ),
         ),

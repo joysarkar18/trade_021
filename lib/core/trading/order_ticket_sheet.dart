@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:trade_021/core/dependency_injection/injection_container.dart';
 import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/market_data/stock_quote.dart';
@@ -27,11 +28,14 @@ class OrderTicketSheet extends StatefulWidget {
   static Future<ExecutedOrder?> show(
     BuildContext context, {
     required InstrumentDefinition instrument,
-    required MarketDataRepository marketData,
-    required TradingRepository tradingRepository,
+    MarketDataRepository? marketData,
+    TradingRepository? tradingRepository,
     OrderSide initialSide = OrderSide.buy,
     bool showConfirmationPage = true,
   }) async {
+    final resolvedMarket = marketData ?? sl<MarketDataRepository>();
+    final resolvedTrading = tradingRepository ?? sl<TradingRepository>();
+
     final order = await showModalBottomSheet<ExecutedOrder>(
       context: context,
       useRootNavigator: true,
@@ -39,8 +43,8 @@ class OrderTicketSheet extends StatefulWidget {
       backgroundColor: AppColors.transparent,
       builder: (_) => OrderTicketSheet(
         instrument: instrument,
-        marketData: marketData,
-        tradingRepository: tradingRepository,
+        marketData: resolvedMarket,
+        tradingRepository: resolvedTrading,
         initialSide: initialSide,
       ),
     );
@@ -56,7 +60,7 @@ class OrderTicketSheet extends StatefulWidget {
           order: order,
           instrument: instrument,
           remainingBalancePaise:
-              tradingRepository.state.value.walletBalancePaise,
+              resolvedTrading.state.value.walletBalancePaise,
         ),
         transitionsBuilder: (_, animation, _, child) {
           return FadeTransition(

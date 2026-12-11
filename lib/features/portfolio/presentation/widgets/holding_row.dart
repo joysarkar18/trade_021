@@ -7,6 +7,7 @@ import 'package:trade_021/core/themes/app_colors.dart';
 import 'package:trade_021/core/themes/app_typography.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
 import 'package:trade_021/features/portfolio/domain/services/portfolio_calculator.dart';
+import 'package:trade_021/shared/widgets/price_flash_container.dart';
 import 'package:trade_021/shared/widgets/stock_logo.dart';
 
 /// Per-holding row subscribing exclusively to `marketData.maybeQuoteFor(symbol)`
@@ -156,11 +157,14 @@ class HoldingRow extends StatelessWidget {
           children: [
             Expanded(child: leading),
             const SizedBox(width: 8),
-            Text(
-              MoneyFormatter.formatPaise(view.currentValuePaise),
-              style: AppTypography.numericMedium.copyWith(
-                fontSize: 13.5,
-                color: colors.textPrimary,
+            PriceFlashContainer(
+              pricePaise: ltpPaise,
+              child: Text(
+                MoneyFormatter.formatPaise(view.currentValuePaise),
+                style: AppTypography.numericMedium.copyWith(
+                  fontSize: 13.5,
+                  color: colors.textPrimary,
+                ),
               ),
             ),
             const SizedBox(width: 2),

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
+import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
 import 'package:trade_021/features/orders/presentation/bloc/orders_event.dart';
 import 'package:trade_021/features/orders/presentation/bloc/orders_state.dart';
@@ -94,10 +95,17 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
           def.homePrimaryTitle.toLowerCase().contains(normalizedQuery);
     }).toList(growable: false);
 
+    final instrumentMap = <String, InstrumentDefinition>{
+      for (final order in filtered)
+        if (catalog.findBySymbol(order.symbol) case final def?)
+          order.symbol: def,
+    };
+
     emit(
       state.copyWith(
         status: OrdersLoadStatus.ready,
         visibleOrders: List<ExecutedOrder>.unmodifiable(filtered),
+        instruments: Map<String, InstrumentDefinition>.unmodifiable(instrumentMap),
         totalOrdersCount: allOrders.length,
         buyOrdersCount: buyCount,
         sellOrdersCount: sellCount,

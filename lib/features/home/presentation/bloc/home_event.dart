@@ -33,3 +33,7 @@ final class HomeFilterChanged extends HomeEvent {
 final class HomeStateResetRequested extends HomeEvent {
   const HomeStateResetRequested();
 }
+
+final class HomeWatchlistsSynced extends HomeEvent {
+  const HomeWatchlistsSynced();
+}

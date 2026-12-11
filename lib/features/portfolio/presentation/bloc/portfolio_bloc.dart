@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
+import 'package:trade_021/core/instruments/instrument_definition.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/trading/trading_repository.dart';
 import 'package:trade_021/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -126,14 +127,20 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     required PortfolioSort sort,
     required String searchQuery,
   }) {
+    final tradingState = tradingRepository.state.value;
     final summary = PortfolioCalculator.computeSummary(
-      tradingState: tradingRepository.state.value,
+      tradingState: tradingState,
       marketData: marketData,
       sort: sort,
     );
     summaryNotifier.value = summary;
 
     final nextSymbols = _filterSymbols(summary, searchQuery);
+    final instrumentMap = <String, InstrumentDefinition>{
+      for (final symbol in nextSymbols)
+        if (catalog.findBySymbol(symbol) case final def?) symbol: def,
+    };
+
     _syncLiveTimer(
       holdingCount: summary.holdings.length,
       sort: sort,
@@ -143,6 +150,8 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       state.copyWith(
         status: PortfolioLoadStatus.ready,
         sortedSymbols: nextSymbols,
+        holdings: tradingState.holdings,
+        instruments: Map<String, InstrumentDefinition>.unmodifiable(instrumentMap),
         totalHoldingsCount: summary.holdings.length,
         sort: sort,
         searchQuery: searchQuery,

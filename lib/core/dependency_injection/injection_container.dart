@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trade_021/core/auth/auth_session_service.dart';
+import 'package:trade_021/core/auth/session_cubit.dart';
 import 'package:trade_021/core/instruments/instrument_catalog.dart';
 import 'package:trade_021/core/market_data/market_data_repository.dart';
 import 'package:trade_021/core/market_data/market_data_service.dart';
@@ -76,6 +77,15 @@ Future<void> init({
   sl.registerLazySingleton<ThemeCubit>(
     () => ThemeCubit(hiveDatabase: sl()),
   );
+  sl.registerLazySingleton<SessionCubit>(
+    () => SessionCubit(
+      authSession: sl(),
+      hiveDatabase: sl(),
+      marketService: sl(),
+      tradingRepository: sl(),
+      watchlistRepository: sl(),
+    ),
+  );
   if (startMarketService) {
     await marketService.start(
       config:
@@ -148,6 +158,7 @@ Future<void> init({
       getHome: sl(),
       catalog: sl(),
       marketData: sl(),
+      watchlistRepository: sl(),
       hiveDatabase: sl(),
     ),
   );
